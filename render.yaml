@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: credit-finance
+    runtime: docker
+    plan: starter
+    region: singapore
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+    disk:
+      name: credit-finance-data
+      mountPath: /app/data
+      sizeGB: 1

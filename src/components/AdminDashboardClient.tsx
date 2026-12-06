@@ -1,0 +1,1043 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  LayoutDashboard,
+  Users,
+  CreditCard,
+  Layers,
+  Settings,
+  MessageSquareQuote,
+  LogOut,
+  ExternalLink,
+  Plus,
+  Trash2,
+  Save,
+  Download,
+  Loader2,
+  CheckCircle2,
+  Edit3,
+  X,
+} from "lucide-react";
+import type {
+  CibilCheckRecord,
+  FaqItem,
+  LeadRecord,
+  PartnerItem,
+  ProductItem,
+  ServiceItem,
+  SiteSettings,
+  TestimonialItem,
+} from "@/lib/queries";
+
+type TabKey = "overview" | "crm" | "products" | "services" | "settings" | "content";
+
+export function AdminDashboardClient({
+  adminEmail,
+  adminName,
+}: {
+  adminEmail: string;
+  adminName: string;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState<TabKey>("overview");
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState("");
+
+  // Overview
+  const [stats, setStats] = useState({
+    totalCibil: 0,
+    totalLeads: 0,
+    totalProducts: 0,
+    totalServices: 0,
+    avgScore: 0,
+  });
+  const [recentCibil, setRecentCibil] = useState<CibilCheckRecord[]>([]);
+  const [recentLeads, setRecentLeads] = useState<LeadRecord[]>([]);
+
+  // CRM
+  const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [cibilChecks, setCibilChecks] = useState<CibilCheckRecord[]>([]);
+  const [crmSubTab, setCrmSubTab] = useState<"leads" | "cibil">("leads");
+
+  // Products
+  const [products, setProducts] = useState<ProductItem[]>([]);
+  const [productFilter, setProductFilter] = useState<string>("all");
+  const [editingProduct, setEditingProduct] = useState<Partial<ProductItem> & { featuresText?: string } | null>(null);
+
+  // Services
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [editingService, setEditingService] = useState<Partial<ServiceItem> | null>(null);
+
+  // Settings
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  // Content
+  const [partners, setPartners] = useState<PartnerItem[]>([]);
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [newPartner, setNewPartner] = useState({ name: "", category: "Bank", logo_text: "", accent_color: "#0B5FFF" });
+  const [newFaq, setNewFaq] = useState({ category: "CIBIL Score", question: "", answer: "" });
+  const [newTestimonial, setNewTestimonial] = useState({ name: "", city: "", product_used: "", quote: "" });
+
+  function notify(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  }
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [ovRes, ldRes, prRes, svRes, stRes, ctRes] = await Promise.all([
+        fetch("/api/admin/overview"),
+        fetch("/api/admin/leads"),
+        fetch("/api/admin/products"),
+        fetch("/api/admin/services"),
+        fetch("/api/admin/settings"),
+        fetch("/api/admin/content"),
+      ]);
+
+      if (ovRes.ok) {
+        const d = await ovRes.json();
+        setStats(d.stats);
+        setRecentCibil(d.recentCibil);
+        setRecentLeads(d.recentLeads);
+      }
+      if (ldRes.ok) {
+        const d = await ldRes.json();
+        setLeads(d.leads);
+        setCibilChecks(d.cibilChecks);
+      }
+      if (prRes.ok) {
+        const d = await prRes.json();
+        setProducts(d.products);
+      }
+      if (svRes.ok) {
+        const d = await svRes.json();
+        setServices(d.services);
+      }
+      if (stRes.ok) {
+        const d = await stRes.json();
+        setSettings(d.settings);
+      }
+      if (ctRes.ok) {
+        const d = await ctRes.json();
+        setPartners(d.partners);
+        setTestimonials(d.testimonials);
+        setFaqs(d.faqs);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  async function handleLogout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.refresh();
+  }
+
+  async function updateLeadStatus(id: number, status: string, notes: string) {
+    await fetch("/api/admin/leads", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status, notes }),
+    });
+    notify("Lead status updated");
+    loadAll();
+  }
+
+  async function deleteLead(id: number) {
+    await fetch(`/api/admin/leads?id=${id}`, { method: "DELETE" });
+    notify("Lead deleted");
+    loadAll();
+  }
+
+  function exportLeadsCsv() {
+    const headers = ["Ref ID", "Name", "Mobile", "Email", "Product Type", "Product", "CIBIL", "Income", "Loan Amount", "Status", "Created"];
+    const rows = leads.map((l) => [
+      l.reference_id,
+      l.full_name,
+      l.mobile,
+      l.email,
+      l.product_type,
+      l.product_name,
+      l.cibil_score ?? "",
+      l.monthly_income,
+      l.loan_amount,
+      l.status,
+      l.created_at,
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `credit-finance-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  async function saveProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingProduct) return;
+    const method = editingProduct.id ? "PUT" : "POST";
+    await fetch("/api/admin/products", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...editingProduct,
+        features: editingProduct.featuresText ?? editingProduct.features ?? [],
+      }),
+    });
+    setEditingProduct(null);
+    notify("Product saved & published to live site");
+    loadAll();
+  }
+
+  async function deleteProduct(id: number) {
+    await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
+    notify("Product removed");
+    loadAll();
+  }
+
+  async function saveService(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingService) return;
+    const method = editingService.id ? "PUT" : "POST";
+    await fetch("/api/admin/services", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editingService),
+    });
+    setEditingService(null);
+    notify("Service updated on homepage");
+    loadAll();
+  }
+
+  async function deleteService(id: number) {
+    await fetch(`/api/admin/services?id=${id}`, { method: "DELETE" });
+    notify("Service deleted");
+    loadAll();
+  }
+
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!settings) return;
+    setSavingSettings(true);
+    try {
+      await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      notify("Site settings saved & live!");
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  async function addContent(entity: "partner" | "faq" | "testimonial", payload: Record<string, unknown>) {
+    await fetch("/api/admin/content", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entity, ...payload }),
+    });
+    notify(`${entity} added`);
+    loadAll();
+  }
+
+  async function deleteContent(entity: "partner" | "faq" | "testimonial", id: number) {
+    await fetch(`/api/admin/content?entity=${entity}&id=${id}`, { method: "DELETE" });
+    notify("Item deleted");
+    loadAll();
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
+        <div className="p-5 border-b border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#0B5FFF] text-white flex items-center justify-center font-extrabold">
+              CF
+            </div>
+            <div>
+              <p className="font-extrabold text-white text-sm">Credit Finance CMS</p>
+              <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{adminEmail}</p>
+            </div>
+          </div>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1 text-sm">
+          {[
+            { key: "overview", label: "Dashboard Overview", icon: LayoutDashboard },
+            { key: "crm", label: "CIBIL & Leads CRM", icon: Users },
+            { key: "products", label: "Cards, Loans & Insurance", icon: CreditCard },
+            { key: "services", label: "Homepage Services", icon: Layers },
+            { key: "settings", label: "Site & Hero CMS", icon: Settings },
+            { key: "content", label: "Partners, Reviews & FAQs", icon: MessageSquareQuote },
+          ].map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setTab(item.key as TabKey)}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition cursor-pointer ${
+                tab === item.key
+                  ? "bg-[#0B5FFF] text-white"
+                  : "hover:bg-slate-800/80 text-slate-300"
+              }`}
+            >
+              <item.icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-slate-800 space-y-1">
+          <Link
+            href="/"
+            target="_blank"
+            className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-300 hover:bg-slate-800 transition"
+          >
+            <ExternalLink className="w-4 h-4" /> View Live Website
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-slate-800 transition cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out ({adminName})
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 bg-[#00A86B] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" /> {toast}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex items-center justify-center h-64 text-slate-500 gap-2 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin text-[#0B5FFF]" /> Loading CMS data...
+          </div>
+        ) : (
+          <>
+            {/* OVERVIEW TAB */}
+            {tab === "overview" && (
+              <div className="space-y-6">
+                <h1 className="text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
+
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                  {[
+                    { label: "Total CIBIL Checks", val: stats.totalCibil, color: "text-[#0B5FFF]" },
+                    { label: "Avg CIBIL Score", val: stats.avgScore || "—", color: "text-[#00A86B]" },
+                    { label: "Total Product Leads", val: stats.totalLeads, color: "text-purple-600" },
+                    { label: "Active Products", val: stats.totalProducts, color: "text-slate-900" },
+                    { label: "Homepage Services", val: stats.totalServices, color: "text-slate-900" },
+                  ].map((k, idx) => (
+                    <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5">
+                      <p className="text-xs font-semibold text-slate-500">{k.label}</p>
+                      <p className={`text-2xl font-extrabold mt-1 ${k.color}`}>{k.val}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="font-bold text-slate-900 text-sm">Recent CIBIL Score Checks</h2>
+                      <button onClick={() => { setTab("crm"); setCrmSubTab("cibil"); }} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
+                        View All
+                      </button>
+                    </div>
+                    <div className="space-y-2.5">
+                      {recentCibil.slice(0, 5).map((c) => (
+                        <div key={c.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+                          <div>
+                            <p className="font-bold text-slate-900">{c.full_name}</p>
+                            <p className="text-slate-400">{c.mobile} • {c.pan}</p>
+                          </div>
+                          <span className="font-extrabold text-[#00A86B] bg-emerald-50 px-2.5 py-1 rounded-full">
+                            {c.score} ({c.score_band})
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="font-bold text-slate-900 text-sm">Recent Applications / Leads</h2>
+                      <button onClick={() => { setTab("crm"); setCrmSubTab("leads"); }} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
+                        Manage Leads
+                      </button>
+                    </div>
+                    <div className="space-y-2.5">
+                      {recentLeads.slice(0, 5).map((l) => (
+                        <div key={l.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+                          <div>
+                            <p className="font-bold text-slate-900">{l.full_name} — {l.product_name}</p>
+                            <p className="text-slate-400">{l.reference_id} • {l.mobile}</p>
+                          </div>
+                          <span className="font-bold bg-blue-50 text-[#0B5FFF] px-2.5 py-1 rounded-full">
+                            {l.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CRM TAB */}
+            {tab === "crm" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setCrmSubTab("leads")}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                        crmSubTab === "leads" ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-700 border border-slate-200"
+                      }`}
+                    >
+                      Product Leads ({leads.length})
+                    </button>
+                    <button
+                      onClick={() => setCrmSubTab("cibil")}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                        crmSubTab === "cibil" ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-700 border border-slate-200"
+                      }`}
+                    >
+                      CIBIL Checks ({cibilChecks.length})
+                    </button>
+                  </div>
+
+                  {crmSubTab === "leads" && (
+                    <button
+                      onClick={exportLeadsCsv}
+                      className="inline-flex items-center gap-1.5 bg-[#00A86B] text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Export CSV
+                    </button>
+                  )}
+                </div>
+
+                {crmSubTab === "leads" ? (
+                  <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                        <tr>
+                          <th className="p-3.5">Ref ID</th>
+                          <th className="p-3.5">Customer</th>
+                          <th className="p-3.5">Product</th>
+                          <th className="p-3.5">CIBIL</th>
+                          <th className="p-3.5">Status</th>
+                          <th className="p-3.5">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {leads.map((l) => (
+                          <tr key={l.id}>
+                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.reference_id}</td>
+                            <td className="p-3.5">
+                              <p className="font-bold text-slate-900">{l.full_name}</p>
+                              <p className="text-slate-400">{l.mobile} {l.city ? `• ${l.city}` : ""}</p>
+                            </td>
+                            <td className="p-3.5">
+                              <p className="font-semibold text-slate-800">{l.product_name}</p>
+                              <p className="text-slate-400 uppercase">{l.product_type}</p>
+                            </td>
+                            <td className="p-3.5 font-bold">{l.cibil_score || "—"}</td>
+                            <td className="p-3.5">
+                              <select
+                                value={l.status}
+                                onChange={(e) => updateLeadStatus(l.id, e.target.value, l.notes)}
+                                className="border border-slate-200 rounded-lg px-2 py-1 font-semibold bg-white"
+                              >
+                                <option value="New">New</option>
+                                <option value="Contacted">Contacted</option>
+                                <option value="Docs Pending">Docs Pending</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                              </select>
+                            </td>
+                            <td className="p-3.5">
+                              <button onClick={() => deleteLead(l.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                        <tr>
+                          <th className="p-3.5">Ref ID</th>
+                          <th className="p-3.5">Customer</th>
+                          <th className="p-3.5">PAN</th>
+                          <th className="p-3.5">Income</th>
+                          <th className="p-3.5">Score</th>
+                          <th className="p-3.5">Band</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cibilChecks.map((c) => (
+                          <tr key={c.id}>
+                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id}</td>
+                            <td className="p-3.5">
+                              <p className="font-bold text-slate-900">{c.full_name}</p>
+                              <p className="text-slate-400">{c.mobile}</p>
+                            </td>
+                            <td className="p-3.5 font-mono">{c.pan}</td>
+                            <td className="p-3.5">₹{c.monthly_income.toLocaleString("en-IN")}</td>
+                            <td className="p-3.5 font-extrabold text-slate-900">{c.score}</td>
+                            <td className="p-3.5">
+                              <span className="bg-emerald-50 text-[#00A86B] font-bold px-2.5 py-0.5 rounded-full">
+                                {c.score_band}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* PRODUCTS TAB */}
+            {tab === "products" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { k: "all", l: "All Products" },
+                      { k: "credit_card", l: "Credit Cards" },
+                      { k: "loan", l: "Loans" },
+                      { k: "insurance", l: "Insurance" },
+                    ].map((f) => (
+                      <button
+                        key={f.k}
+                        onClick={() => setProductFilter(f.k)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                          productFilter === f.k ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-700 border border-slate-200"
+                        }`}
+                      >
+                        {f.l}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      setEditingProduct({
+                        type: "credit_card",
+                        name: "",
+                        provider: "",
+                        category: "Cashback",
+                        badge: "New Offer",
+                        rate_or_fee: "",
+                        max_amount_or_cover: "",
+                        tenure_or_type: "",
+                        min_cibil: 700,
+                        rating: 4.7,
+                        description: "",
+                        featuresText: "",
+                        is_featured: 1,
+                        is_active: 1,
+                        sort_order: 0,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 bg-[#0B5FFF] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Add Product
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {products
+                    .filter((p) => productFilter === "all" || p.type === productFilter)
+                    .map((p) => (
+                      <div key={p.id} className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase mb-1">
+                            <span>{p.type.replace("_", " ")} • {p.provider}</span>
+                            <span className={p.is_active ? "text-[#00A86B]" : "text-red-500"}>
+                              {p.is_active ? "Active" : "Hidden"}
+                            </span>
+                          </div>
+                          <h3 className="font-bold text-slate-900">{p.name}</h3>
+                          <p className="text-xs text-slate-500 mt-1">{p.rate_or_fee} • Min CIBIL {p.min_cibil}+</p>
+                        </div>
+                        <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+                          <button
+                            onClick={() =>
+                              setEditingProduct({
+                                ...p,
+                                featuresText: p.features.join("\n"),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#0B5FFF] px-3 py-1.5 rounded-lg bg-blue-50 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            onClick={() => deleteProduct(p.id)}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-red-600 px-3 py-1.5 rounded-lg bg-red-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+
+                {editingProduct && (
+                  <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+                    <form
+                      onSubmit={saveProduct}
+                      className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b">
+                        <h3 className="font-bold text-slate-900">
+                          {editingProduct.id ? "Edit Product" : "Add New Product"}
+                        </h3>
+                        <button type="button" onClick={() => setEditingProduct(null)} className="cursor-pointer">
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <label className="font-semibold block mb-1">Product Type</label>
+                          <select
+                            value={editingProduct.type}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, type: e.target.value as ProductItem["type"] })}
+                            className="w-full border rounded-lg p-2"
+                          >
+                            <option value="credit_card">Credit Card</option>
+                            <option value="loan">Loan</option>
+                            <option value="insurance">Insurance</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Category</label>
+                          <input
+                            required
+                            value={editingProduct.category || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <label className="font-semibold block mb-1">Product Name *</label>
+                          <input
+                            required
+                            value={editingProduct.name || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Bank / Insurer *</label>
+                          <input
+                            required
+                            value={editingProduct.provider || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, provider: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3 text-xs">
+                        <div>
+                          <label className="font-semibold block mb-1">Rate / Fee</label>
+                          <input
+                            required
+                            value={editingProduct.rate_or_fee || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, rate_or_fee: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Max Cover / Limit</label>
+                          <input
+                            required
+                            value={editingProduct.max_amount_or_cover || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, max_amount_or_cover: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Min CIBIL</label>
+                          <input
+                            type="number"
+                            value={editingProduct.min_cibil || 650}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, min_cibil: Number(e.target.value) })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <label className="font-semibold block mb-1">Badge Pill</label>
+                          <input
+                            value={editingProduct.badge || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, badge: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Tenure / Plan Type</label>
+                          <input
+                            value={editingProduct.tenure_or_type || ""}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, tenure_or_type: e.target.value })}
+                            className="w-full border rounded-lg p-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="text-xs">
+                        <label className="font-semibold block mb-1">Key Features (1 per line)</label>
+                        <textarea
+                          rows={3}
+                          value={editingProduct.featuresText || ""}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, featuresText: e.target.value })}
+                          className="w-full border rounded-lg p-2"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-4 text-xs">
+                        <label className="flex items-center gap-1.5 font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(editingProduct.is_featured)}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, is_featured: e.target.checked ? 1 : 0 })}
+                          />
+                          Featured on Homepage
+                        </label>
+                        <label className="flex items-center gap-1.5 font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={editingProduct.is_active !== 0}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, is_active: e.target.checked ? 1 : 0 })}
+                          />
+                          Active
+                        </label>
+                      </div>
+
+                      <button type="submit" className="w-full bg-[#0B5FFF] text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">
+                        Save Product
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SERVICES TAB */}
+            {tab === "services" && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold text-slate-900">Homepage Services &amp; Category Shelf</h2>
+                  <button
+                    onClick={() =>
+                      setEditingService({
+                        title: "",
+                        category: "loans",
+                        icon: "Sparkles",
+                        badge: "NEW",
+                        description: "",
+                        href: "/loans",
+                        is_active: 1,
+                        sort_order: services.length + 1,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 bg-[#0B5FFF] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Add Service
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {services.map((s) => (
+                    <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-5">
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="font-bold text-[#00A86B]">{s.badge || "No Badge"}</span>
+                        <span className="text-slate-400">Order #{s.sort_order}</span>
+                      </div>
+                      <h3 className="font-bold text-slate-900">{s.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1">{s.description}</p>
+                      <p className="text-[11px] font-mono text-slate-400 mt-2">{s.href}</p>
+                      <div className="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+                        <button
+                          onClick={() => setEditingService(s)}
+                          className="text-xs font-bold text-[#0B5FFF] px-3 py-1 rounded-lg bg-blue-50 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => deleteService(s.id)}
+                          className="text-xs font-bold text-red-600 px-3 py-1 rounded-lg bg-red-50 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {editingService && (
+                  <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+                    <form onSubmit={saveService} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 text-xs">
+                      <div className="flex items-center justify-between pb-2 border-b">
+                        <h3 className="font-bold text-sm">{editingService.id ? "Edit Service" : "Add Service"}</h3>
+                        <button type="button" onClick={() => setEditingService(null)} className="cursor-pointer">
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <input
+                        required
+                        placeholder="Service Title"
+                        value={editingService.title || ""}
+                        onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
+                        className="w-full border rounded-lg p-2.5"
+                      />
+                      <div className="grid grid-cols-2 gap-3">
+                        <input
+                          placeholder="Badge (e.g. FREE, 0% GST)"
+                          value={editingService.badge || ""}
+                          onChange={(e) => setEditingService({ ...editingService, badge: e.target.value })}
+                          className="w-full border rounded-lg p-2.5"
+                        />
+                        <input
+                          placeholder="Icon (Gauge, CreditCard, Banknote, Home, ShieldCheck)"
+                          value={editingService.icon || "Sparkles"}
+                          onChange={(e) => setEditingService({ ...editingService, icon: e.target.value })}
+                          className="w-full border rounded-lg p-2.5"
+                        />
+                      </div>
+                      <input
+                        required
+                        placeholder="Link URL (e.g. /loans)"
+                        value={editingService.href || ""}
+                        onChange={(e) => setEditingService({ ...editingService, href: e.target.value })}
+                        className="w-full border rounded-lg p-2.5"
+                      />
+                      <input
+                        placeholder="Short Description"
+                        value={editingService.description || ""}
+                        onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
+                        className="w-full border rounded-lg p-2.5"
+                      />
+                      <button type="submit" className="w-full bg-[#0B5FFF] text-white font-bold py-2.5 rounded-xl cursor-pointer">
+                        Save Service
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SETTINGS CMS TAB */}
+            {tab === "settings" && settings && (
+              <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 max-w-4xl">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Site &amp; Homepage CMS</h2>
+                    <p className="text-xs text-slate-500">Changes reflect immediately across the entire website</p>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="inline-flex items-center gap-2 bg-[#0B5FFF] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    {savingSettings ? "Saving..." : "Save & Publish"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  {Object.entries(settings).map(([key, value]) => (
+                    <div key={key} className={key.includes("subtitle") || key.includes("disclaimer") || key.includes("address") ? "md:col-span-2" : ""}>
+                      <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">
+                        {key.replace(/_/g, " ")}
+                      </label>
+                      {key.includes("subtitle") || key.includes("disclaimer") ? (
+                        <textarea
+                          rows={2}
+                          value={value}
+                          onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      ) : (
+                        <input
+                          value={value}
+                          onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </form>
+            )}
+
+            {/* CONTENT TAB */}
+            {tab === "content" && (
+              <div className="space-y-8">
+                {/* Partners */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                  <h2 className="font-bold text-slate-900">Partner Banks &amp; Insurers ({partners.length})</h2>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      placeholder="Partner Name"
+                      value={newPartner.name}
+                      onChange={(e) => setNewPartner({ ...newPartner, name: e.target.value, logo_text: e.target.value.toUpperCase() })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <select
+                      value={newPartner.category}
+                      onChange={(e) => setNewPartner({ ...newPartner, category: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    >
+                      <option value="Bank">Bank</option>
+                      <option value="NBFC">NBFC</option>
+                      <option value="Insurer">Insurer</option>
+                    </select>
+                    <button
+                      onClick={() => {
+                        if (!newPartner.name) return;
+                        addContent("partner", newPartner);
+                        setNewPartner({ name: "", category: "Bank", logo_text: "", accent_color: "#0B5FFF" });
+                      }}
+                      className="bg-[#0B5FFF] text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
+                    >
+                      Add Partner
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {partners.map((p) => (
+                      <div key={p.id} className="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold">
+                        <span>{p.name}</span>
+                        <button onClick={() => deleteContent("partner", p.id)} className="text-red-500 cursor-pointer">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* FAQs */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                  <h2 className="font-bold text-slate-900">FAQs ({faqs.length})</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <input
+                      placeholder="Question"
+                      value={newFaq.question}
+                      onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <input
+                      placeholder="Answer"
+                      value={newFaq.answer}
+                      onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <button
+                      onClick={() => {
+                        if (!newFaq.question) return;
+                        addContent("faq", newFaq);
+                        setNewFaq({ category: "CIBIL Score", question: "", answer: "" });
+                      }}
+                      className="bg-[#0B5FFF] text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
+                    >
+                      Add FAQ
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {faqs.map((f) => (
+                      <div key={f.id} className="flex items-start justify-between gap-4 bg-slate-50 p-3 rounded-xl text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{f.question}</p>
+                          <p className="text-slate-500 mt-0.5">{f.answer}</p>
+                        </div>
+                        <button onClick={() => deleteContent("faq", f.id)} className="text-red-500 shrink-0 cursor-pointer">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Testimonials */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                  <h2 className="font-bold text-slate-900">Customer Testimonials ({testimonials.length})</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                    <input
+                      placeholder="Customer Name"
+                      value={newTestimonial.name}
+                      onChange={(e) => setNewTestimonial({ ...newTestimonial, name: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <input
+                      placeholder="City"
+                      value={newTestimonial.city}
+                      onChange={(e) => setNewTestimonial({ ...newTestimonial, city: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <input
+                      placeholder="Review Quote"
+                      value={newTestimonial.quote}
+                      onChange={(e) => setNewTestimonial({ ...newTestimonial, quote: e.target.value })}
+                      className="border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <button
+                      onClick={() => {
+                        if (!newTestimonial.name || !newTestimonial.quote) return;
+                        addContent("testimonial", { ...newTestimonial, product_used: "CIBIL & Offers" });
+                        setNewTestimonial({ name: "", city: "", product_used: "", quote: "" });
+                      }}
+                      className="bg-[#0B5FFF] text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
+                    >
+                      Add Review
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {testimonials.map((t) => (
+                      <div key={t.id} className="flex items-start justify-between gap-3 bg-slate-50 p-3 rounded-xl text-xs">
+                        <div>
+                          <p className="font-bold text-slate-900">{t.name} ({t.city})</p>
+                          <p className="text-slate-600 mt-0.5">{t.quote}</p>
+                        </div>
+                        <button onClick={() => deleteContent("testimonial", t.id)} className="text-red-500 cursor-pointer">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
