@@ -10,14 +10,13 @@ function computeRealisticScore(pan: string, income: number, employment: string):
   credit_age_years: number;
   active_accounts: number;
 } {
-  // Deterministic hash from PAN so repeat checks for the same PAN are consistent
   const normalizedPan = pan.trim().toUpperCase();
   let hash = 0;
   for (let i = 0; i < normalizedPan.length; i++) {
     hash = (hash * 31 + normalizedPan.charCodeAt(i)) % 10000;
   }
 
-  let base = 660 + (hash % 150); // 660 - 809
+  let base = 660 + (hash % 150);
   if (income >= 100000) base += 25;
   else if (income >= 50000) base += 12;
   else if (income < 25000) base -= 20;

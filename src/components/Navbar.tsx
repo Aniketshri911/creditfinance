@@ -18,7 +18,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      {/* Top Utility Strip (inspired by Paisabazaar & BankBazaar) */}
       <div className="bg-slate-900 text-slate-200 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -51,7 +50,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
 
-      {/* Main Nav Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B5FFF] to-[#1D4ED8] flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
@@ -67,7 +65,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           </div>
         </Link>
 
-        {/* Desktop Links */}
         <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700">
           <Link href="/credit-cards" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
             Credit Cards <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -89,7 +86,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           </Link>
         </nav>
 
-        {/* Right CTAs */}
         <div className="flex items-center gap-3">
           <Link
             href="/cibil-score"
@@ -112,7 +108,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-slate-700">
           <Link href="/cibil-score" onClick={() => setMobileOpen(false)} className="block py-2 text-[#0B5FFF]">

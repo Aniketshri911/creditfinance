@@ -37,7 +37,6 @@ export function ProductCatalogClient({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      {/* Header Banner */}
       <div className="bg-gradient-to-r from-[#EEF5FF] to-[#ECFDF5] rounded-3xl p-6 sm:p-10 border border-blue-100 mb-8">
         <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#0B5FFF] bg-white px-3 py-1 rounded-full shadow-2xs mb-3">
           {typeLabel} Marketplace
@@ -46,7 +45,6 @@ export function ProductCatalogClient({
         <p className="text-slate-600 mt-2 max-w-2xl text-sm sm:text-base">{subtitle}</p>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
@@ -80,7 +78,6 @@ export function ProductCatalogClient({
         </div>
       </div>
 
-      {/* Product Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((item) => (
           <div

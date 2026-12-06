@@ -39,7 +39,6 @@ export default function HomePage() {
       <Navbar settings={settings} />
 
       <main className="flex-1">
-        {/* 1. HERO SECTION (Paisabazaar + BankBazaar Inspired) */}
         <section className="bg-gradient-to-br from-[#F4F8FF] via-white to-[#ECFDF5] border-b border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-6">
@@ -96,7 +95,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Promo & Score Wedge Card */}
             <div className="lg:col-span-5">
               <div className="bg-gradient-to-br from-[#0B5FFF] via-[#1D4ED8] to-[#0F2341] text-white rounded-3xl p-7 shadow-2xl relative overflow-hidden">
                 <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
@@ -151,7 +149,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 2. DYNAMIC SERVICES ICON SHELF (Admin Controlled) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="flex items-end justify-between mb-8">
             <div>
@@ -189,7 +186,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 3. HOW THE FUNNEL WORKS (CIBIL -> Match -> Apply) */}
         <section className="bg-[#EEF5FF] py-14 border-y border-blue-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-10">
@@ -231,19 +227,16 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 4. FEATURED PRODUCTS (Credit Cards, Loans, Insurance) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <FeaturedProductsSection products={featuredProducts} />
         </section>
 
-        {/* 5. INTERACTIVE EMI CALCULATOR */}
         <section className="bg-slate-50 py-14 border-y border-slate-200/70">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <EmiCalculator compact />
           </div>
         </section>
 
-        {/* 6. PRIVACY & TRUST PROMISE (BankBazaar / Policybazaar Inspired) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="bg-gradient-to-r from-[#0F2341] to-[#1E3A8A] rounded-3xl p-8 sm:p-12 text-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-3">
@@ -269,7 +262,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 7. PARTNER BANKS & INSURERS */}
         <section className="bg-[#F4F8FF] py-14 border-y border-blue-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-8">
@@ -300,7 +292,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 8. TESTIMONIALS */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="text-center mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-[#00A86B]">
@@ -333,7 +324,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 9. FAQS */}
         <section className="bg-slate-50 py-14 border-t border-slate-200/70">
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
             <div className="text-center mb-8">

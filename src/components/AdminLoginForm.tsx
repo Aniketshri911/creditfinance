@@ -7,8 +7,8 @@ import { Lock, Loader2, ArrowLeft } from "lucide-react";
 
 export function AdminLoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@creditfinance.in");
-  const [password, setPassword] = useState("Admin@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -87,11 +87,6 @@ export function AdminLoginForm() {
             Sign In to Admin Panel
           </button>
         </form>
-
-        <div className="mt-6 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600">
-          <p className="font-bold text-slate-800">Default Admin Credentials:</p>
-          <p className="font-mono mt-1">admin@creditfinance.in / Admin@123</p>
-        </div>
       </div>
     </div>
   );

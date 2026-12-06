@@ -210,7 +210,6 @@ function seedDatabase(db: DatabaseSync) {
     );
 
     const seedProducts = [
-      // Credit Cards
       [
         "credit_card",
         "hdfc-millennia-credit-card",
@@ -314,7 +313,6 @@ function seedDatabase(db: DatabaseSync) {
         6,
       ],
 
-      // Loans
       [
         "loan",
         "hdfc-instant-personal-loan",
@@ -418,7 +416,6 @@ function seedDatabase(db: DatabaseSync) {
         6,
       ],
 
-      // Insurance
       [
         "insurance",
         "hdfc-life-click-2-protect",
@@ -596,7 +593,6 @@ function seedDatabase(db: DatabaseSync) {
     );
   }
 
-  // Seed a couple of sample CIBIL checks and leads so Admin CRM looks alive immediately
   const cibilCount = db.prepare("SELECT COUNT(*) as cnt FROM cibil_checks").get() as { cnt: number };
   if (cibilCount.cnt === 0) {
     const now = new Date().toISOString();

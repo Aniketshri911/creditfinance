@@ -7,7 +7,6 @@ export function Footer({ settings }: { settings: SiteSettings }) {
     <footer className="bg-[#0B1A33] text-slate-300 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-          {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#0B5FFF] flex items-center justify-center text-white font-extrabold text-lg">
@@ -33,7 +32,6 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             </div>
           </div>
 
-          {/* Credit & Loans */}
           <div>
             <h4 className="text-sm font-bold text-white mb-4">Credit &amp; Loans</h4>
             <ul className="space-y-2.5 text-xs">
@@ -46,7 +44,6 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             </ul>
           </div>
 
-          {/* Insurance & Tools */}
           <div>
             <h4 className="text-sm font-bold text-white mb-4">Insurance &amp; Tools</h4>
             <ul className="space-y-2.5 text-xs">
@@ -59,7 +56,6 @@ export function Footer({ settings }: { settings: SiteSettings }) {
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
             <h4 className="text-sm font-bold text-white mb-4">Get in Touch</h4>
             <ul className="space-y-3 text-xs">

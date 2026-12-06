@@ -46,7 +46,6 @@ export function AdminDashboardClient({
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
 
-  // Overview
   const [stats, setStats] = useState({
     totalCibil: 0,
     totalLeads: 0,
@@ -57,25 +56,20 @@ export function AdminDashboardClient({
   const [recentCibil, setRecentCibil] = useState<CibilCheckRecord[]>([]);
   const [recentLeads, setRecentLeads] = useState<LeadRecord[]>([]);
 
-  // CRM
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [cibilChecks, setCibilChecks] = useState<CibilCheckRecord[]>([]);
   const [crmSubTab, setCrmSubTab] = useState<"leads" | "cibil">("leads");
 
-  // Products
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [productFilter, setProductFilter] = useState<string>("all");
   const [editingProduct, setEditingProduct] = useState<Partial<ProductItem> & { featuresText?: string } | null>(null);
 
-  // Services
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [editingService, setEditingService] = useState<Partial<ServiceItem> | null>(null);
 
-  // Settings
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
 
-  // Content
   const [partners, setPartners] = useState<PartnerItem[]>([]);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
@@ -260,7 +254,6 @@ export function AdminDashboardClient({
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
-      {/* Sidebar */}
       <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
         <div className="p-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -315,7 +308,6 @@ export function AdminDashboardClient({
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 p-6 md:p-8 overflow-y-auto">
         {toast && (
           <div className="fixed bottom-5 right-5 z-50 bg-[#00A86B] text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2">
@@ -329,7 +321,6 @@ export function AdminDashboardClient({
           </div>
         ) : (
           <>
-            {/* OVERVIEW TAB */}
             {tab === "overview" && (
               <div className="space-y-6">
                 <h1 className="text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
@@ -397,7 +388,6 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* CRM TAB */}
             {tab === "crm" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -517,7 +507,6 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* PRODUCTS TAB */}
             {tab === "products" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -751,7 +740,6 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* SERVICES TAB */}
             {tab === "services" && (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
@@ -855,7 +843,6 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* SETTINGS CMS TAB */}
             {tab === "settings" && settings && (
               <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 max-w-4xl">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -899,10 +886,8 @@ export function AdminDashboardClient({
               </form>
             )}
 
-            {/* CONTENT TAB */}
             {tab === "content" && (
               <div className="space-y-8">
-                {/* Partners */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
                   <h2 className="font-bold text-slate-900">Partner Banks &amp; Insurers ({partners.length})</h2>
                   <div className="flex flex-wrap gap-2">
@@ -944,7 +929,6 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* FAQs */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
                   <h2 className="font-bold text-slate-900">FAQs ({faqs.length})</h2>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -986,7 +970,6 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* Testimonials */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
                   <h2 className="font-bold text-slate-900">Customer Testimonials ({testimonials.length})</h2>
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-2">

@@ -5,7 +5,7 @@ export function CibilGauge({ score }: { score: number }) {
   const max = 900;
   const clamped = Math.max(min, Math.min(max, score));
   const pct = (clamped - min) / (max - min);
-  const angle = -90 + pct * 180; // -90deg to +90deg
+  const angle = -90 + pct * 180;
 
   let color = "#ef4444";
   let label = "Needs Improvement";
@@ -32,7 +32,6 @@ export function CibilGauge({ score }: { score: number }) {
           </linearGradient>
         </defs>
 
-        {/* Background Track */}
         <path
           d="M 20 120 A 100 100 0 0 1 220 120"
           fill="none"
@@ -41,7 +40,6 @@ export function CibilGauge({ score }: { score: number }) {
           strokeLinecap="round"
         />
 
-        {/* Colored Arc */}
         <path
           d="M 20 120 A 100 100 0 0 1 220 120"
           fill="none"
@@ -50,7 +48,6 @@ export function CibilGauge({ score }: { score: number }) {
           strokeLinecap="round"
         />
 
-        {/* Needle */}
         <g transform={`translate(120, 120) rotate(${angle})`}>
           <line x1="0" y1="0" x2="0" y2="-78" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" />
           <circle cx="0" cy="0" r="7" fill="#0f172a" />
