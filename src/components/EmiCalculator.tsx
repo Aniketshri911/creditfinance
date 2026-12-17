@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Calculator, ArrowRight } from "lucide-react";
+import { NavButton } from "./NavButton";
 
 export function EmiCalculator({ compact = false }: { compact?: boolean }) {
   const [amount, setAmount] = useState(500000);
@@ -33,12 +33,12 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         {compact && (
-          <Link
+          <NavButton
             href="/calculators"
             className="text-xs font-semibold text-[#0B5FFF] hover:underline flex items-center gap-1"
           >
             All Calculators <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </NavButton>
         )}
       </div>
 
@@ -123,12 +123,12 @@ export function EmiCalculator({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <Link
+          <NavButton
             href="/cibil-score"
             className="mt-5 w-full inline-flex items-center justify-center gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-xl transition"
           >
             Check Eligibility via CIBIL <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </NavButton>
         </div>
       </div>
     </div>

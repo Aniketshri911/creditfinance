@@ -5,7 +5,7 @@ import { X, CheckCircle2, ShieldCheck, Loader2 } from "lucide-react";
 
 export interface ApplyProductTarget {
   id?: number | null;
-  type: "credit_card" | "loan" | "insurance" | "general";
+  type: "credit_card" | "loan" | "insurance" | "saving_account" | "investment" | "general";
   name: string;
   provider?: string;
 }

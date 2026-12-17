@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import {
   Gauge,
@@ -12,6 +11,7 @@ import {
   Lock,
 } from "lucide-react";
 import type { SiteSettings } from "@/lib/queries";
+import { NavButton } from "./NavButton";
 
 export function Navbar({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -29,29 +29,29 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
             <span className="hidden sm:inline text-slate-300">{settings.tagline}</span>
           </div>
           <div className="flex items-center gap-4">
-            <a
+            <NavButton
               href={`tel:${settings.phone}`}
               className="hidden md:flex items-center gap-1 hover:text-white transition"
             >
               <Phone className="w-3 h-3" />
               {settings.phone}
-            </a>
-            <Link href="/track-application" className="hover:text-white transition font-medium">
+            </NavButton>
+            <NavButton href="/track-application" className="hover:text-white transition font-medium">
               Track Application
-            </Link>
-            <Link
+            </NavButton>
+            <NavButton
               href="/admin"
               className="flex items-center gap-1 text-blue-300 hover:text-blue-200 font-semibold transition"
             >
               <Lock className="w-3 h-3" />
               Admin
-            </Link>
+            </NavButton>
           </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <NavButton href="/" className="flex items-center gap-2.5 shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B5FFF] to-[#1D4ED8] flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
             CF
           </div>
@@ -63,31 +63,37 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
               Smart Credit &amp; Protection
             </span>
           </div>
-        </Link>
+        </NavButton>
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700">
-          <Link href="/credit-cards" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-700">
+          <NavButton href="/credit-cards" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
             Credit Cards <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </Link>
-          <Link href="/loans" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
+          </NavButton>
+          <NavButton href="/loans" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
             Loans <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </Link>
-          <Link href="/insurance" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
+          </NavButton>
+          <NavButton href="/insurance" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
             Insurance <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </Link>
-          <Link href="/calculators" className="hover:text-[#0B5FFF] transition">
+          </NavButton>
+          <NavButton href="/saving-accounts" className="hover:text-[#0B5FFF] transition">
+            Saving Account
+          </NavButton>
+          <NavButton href="/investments" className="hover:text-[#0B5FFF] transition">
+            Investment
+          </NavButton>
+          <NavButton href="/calculators" className="hover:text-[#0B5FFF] transition">
             Calculators
-          </Link>
-          <Link href="/about" className="hover:text-[#0B5FFF] transition">
+          </NavButton>
+          <NavButton href="/#about" className="hover:text-[#0B5FFF] transition">
             About Us
-          </Link>
-          <Link href="/contact" className="hover:text-[#0B5FFF] transition">
+          </NavButton>
+          <NavButton href="/contact" className="hover:text-[#0B5FFF] transition">
             Contact
-          </Link>
+          </NavButton>
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link
+          <NavButton
             href="/cibil-score"
             className="inline-flex items-center gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-sm transition"
           >
@@ -96,7 +102,7 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
             <span className="hidden sm:inline-block bg-emerald-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-extrabold">
               FREE
             </span>
-          </Link>
+          </NavButton>
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -109,34 +115,40 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-slate-700">
-          <Link href="/cibil-score" onClick={() => setMobileOpen(false)} className="block py-2 text-[#0B5FFF]">
+        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-slate-700 flex flex-col items-start">
+          <NavButton href="/cibil-score" onClick={() => setMobileOpen(false)} className="w-full py-2 text-[#0B5FFF]">
             Check Free CIBIL Score
-          </Link>
-          <Link href="/credit-cards" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/credit-cards" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Credit Cards
-          </Link>
-          <Link href="/loans" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/loans" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Personal, Home &amp; Business Loans
-          </Link>
-          <Link href="/insurance" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/insurance" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Term, Health &amp; Motor Insurance
-          </Link>
-          <Link href="/calculators" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/saving-accounts" onClick={() => setMobileOpen(false)} className="w-full py-2">
+            Saving Account
+          </NavButton>
+          <NavButton href="/investments" onClick={() => setMobileOpen(false)} className="w-full py-2">
+            Investment (Mutual Funds &amp; Demat)
+          </NavButton>
+          <NavButton href="/calculators" onClick={() => setMobileOpen(false)} className="w-full py-2">
             EMI &amp; Eligibility Calculators
-          </Link>
-          <Link href="/track-application" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/track-application" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Track Application
-          </Link>
-          <Link href="/about" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/#about" onClick={() => setMobileOpen(false)} className="w-full py-2">
             About Us
-          </Link>
-          <Link href="/contact" onClick={() => setMobileOpen(false)} className="block py-2">
+          </NavButton>
+          <NavButton href="/contact" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Contact Us
-          </Link>
-          <Link href="/admin" onClick={() => setMobileOpen(false)} className="block py-2 text-blue-600">
+          </NavButton>
+          <NavButton href="/admin" onClick={() => setMobileOpen(false)} className="w-full py-2 text-blue-600">
             Admin Panel
-          </Link>
+          </NavButton>
         </div>
       )}
     </header>

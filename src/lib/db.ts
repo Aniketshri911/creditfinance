@@ -161,10 +161,10 @@ function seedDatabase(db: DatabaseSync) {
       secondary_cta_text: "Explore All Offers",
       primary_color: "#0B5FFF",
       accent_color: "#00A86B",
-      phone: "+91 1800-120-4590",
-      email: "support@creditfinance.in",
-      whatsapp: "+91 98765-43210",
-      address: "Tower B, DLF Cyber Hub, Phase 2, Gurugram, Haryana 122002",
+      phone: "+91-8763145320",
+      email: "info@creditfinance.in",
+      whatsapp: "+91-8763145320",
+      address: "Plot No. 5, Second Floor, Industrial Area, Tilak Nagar, New Delhi, 110018",
       promo_banner_title: "Personal Loans Starting @ 10.25% p.a.",
       promo_banner_subtitle: "Instant digital approval up to ₹50 Lakhs with minimal paperwork.",
       trust_users_count: "15 Lakh+",
@@ -178,6 +178,10 @@ function seedDatabase(db: DatabaseSync) {
     for (const [k, v] of Object.entries(defaultSettings)) {
       insertSetting.run(k, v);
     }
+  } else {
+    db.prepare("UPDATE site_settings SET value = '+91-8763145320' WHERE key IN ('phone', 'whatsapp') AND value IN ('+91 1800-120-4590', '+91 98765-43210')").run();
+    db.prepare("UPDATE site_settings SET value = 'info@creditfinance.in' WHERE key = 'email' AND value = 'support@creditfinance.in'").run();
+    db.prepare("UPDATE site_settings SET value = 'Plot No. 5, Second Floor, Industrial Area, Tilak Nagar, New Delhi, 110018' WHERE key = 'address' AND value LIKE 'Tower B%'").run();
   }
 
   const servicesCount = db.prepare("SELECT COUNT(*) as cnt FROM services").get() as { cnt: number };
@@ -195,11 +199,20 @@ function seedDatabase(db: DatabaseSync) {
       ["health-insurance", "Health Insurance", "insurance", "HeartPulse", "Upto 25% Off", "Cashless treatment across 14,000+ hospitals", "/insurance?category=Health+Insurance", 7],
       ["motor-insurance", "Car & Bike Insurance", "insurance", "Car", "Upto 85% Off", "Instant policy in 2 minutes", "/insurance?category=Motor+Insurance", 8],
       ["rupay-upi-cards", "RuPay UPI Cards", "credit_cards", "Smartphone", "Scan & Pay", "Link credit card directly to UPI apps", "/credit-cards?category=UPI+RuPay", 9],
-      ["emi-calculators", "EMI & Eligibility", "tools", "Calculator", "Smart Tools", "Plan loans & monthly EMIs accurately", "/calculators", 10],
+      ["saving-account", "Saving Account", "saving_accounts", "Landmark", "Up to 7.5% p.a.", "Zero-balance & high-interest digital savings", "/saving-accounts", 10],
+      ["investment", "Investment", "investments", "TrendingUp", "MF & Demat", "Mutual Funds SIP & Free Demat Accounts", "/investments", 11],
+      ["emi-calculators", "EMI & Eligibility", "tools", "Calculator", "Smart Tools", "Plan loans & monthly EMIs accurately", "/calculators", 12],
     ];
     for (const s of seedServices) {
       insertService.run(...s);
     }
+  } else {
+    db.prepare(
+      "INSERT OR IGNORE INTO services (slug, title, category, icon, badge, description, href, is_active, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+    ).run("saving-account", "Saving Account", "saving_accounts", "Landmark", "Up to 7.5% p.a.", "Zero-balance & high-interest digital savings", "/saving-accounts", 10);
+    db.prepare(
+      "INSERT OR IGNORE INTO services (slug, title, category, icon, badge, description, href, is_active, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+    ).run("investment", "Investment", "investments", "TrendingUp", "MF & Demat", "Mutual Funds SIP & Free Demat Accounts", "/investments", 11);
   }
 
   const productsCount = db.prepare("SELECT COUNT(*) as cnt FROM products").get() as { cnt: number };
@@ -523,6 +536,102 @@ function seedDatabase(db: DatabaseSync) {
     for (const p of seedProducts) {
       insertProduct.run(...p);
     }
+  }
+
+  const extraProducts = [
+    [
+      "saving_account",
+      "idfc-first-savings-account",
+      "IDFC FIRST Digital Savings Account",
+      "IDFC FIRST Bank",
+      "High Interest",
+      "Up to 7.25% p.a.",
+      "Zero Fee Banking",
+      "Monthly Interest Credit",
+      "Instant Video KYC",
+      600,
+      4.8,
+      JSON.stringify(["Monthly interest payouts up to 7.25% p.a.", "Zero fees on 30+ common banking services", "Free unlimited ATM withdrawals across India"]),
+      "High-yield digital savings account with monthly interest credit and instant video KYC.",
+      1,
+      1,
+    ],
+    [
+      "saving_account",
+      "kotak-811-zero-balance",
+      "Kotak 811 Zero Balance Account",
+      "Kotak Mahindra Bank",
+      "Zero Balance",
+      "Zero Balance",
+      "Up to 4% p.a.",
+      "Virtual Debit Card",
+      "Open in 3 Mins",
+      550,
+      4.7,
+      JSON.stringify(["Zero minimum balance requirement", "Free virtual debit card for online shopping", "Instant UPI & mobile banking activation"]),
+      "Popular zero-balance digital savings account opened in 3 minutes with Aadhaar & PAN.",
+      0,
+      2,
+    ],
+    [
+      "investment",
+      "zerodha-kite-demat",
+      "Zerodha Demat & Trading Account",
+      "Zerodha",
+      "Demat Account",
+      "₹0 Equity Delivery",
+      "₹0 Delivery Brokerage",
+      "Stocks, ETFs & IPOs",
+      "Online Account Opening",
+      550,
+      4.9,
+      JSON.stringify(["Zero brokerage on equity delivery investments", "Direct Mutual Funds via Coin with 0% commission", "Fast IPO applications via UPI"]),
+      "India's leading discount broker Demat account for stocks, IPOs, and direct mutual funds.",
+      1,
+      1,
+    ],
+    [
+      "investment",
+      "groww-mutual-funds-sip",
+      "Direct Mutual Funds & SIPs",
+      "Groww / Partner AMCs",
+      "Mutual Funds",
+      "0% Commission",
+      "Starts @ ₹100/mo SIP",
+      "ELSS, Index & Equity",
+      "Flexible SIP",
+      550,
+      4.8,
+      JSON.stringify(["0% commission on Direct Mutual Fund plans", "Start SIP with as little as ₹100/month", "Save up to ₹46,800 tax under Section 80C (ELSS)"]),
+      "Build long-term wealth with top-rated Equity, Index, and Tax-Saving ELSS Mutual Funds.",
+      1,
+      2,
+    ],
+    [
+      "investment",
+      "angel-one-free-demat",
+      "Angel One Free Demat Account",
+      "Angel One",
+      "Demat Account",
+      "Free AMC 1st Year",
+      "₹0 Account Opening",
+      "Stocks, F&O & Mutual Funds",
+      "Instant e-KYC",
+      550,
+      4.7,
+      JSON.stringify(["₹0 account opening & free 1st year AMC", "ARQ Prime smart investment recommendations", "Seamless Mutual Fund & Sovereign Gold Bond investing"]),
+      "All-in-one Demat and Mutual Fund investment account for beginners and active investors.",
+      0,
+      3,
+    ],
+  ];
+
+  const insertExtra = db.prepare(
+    `INSERT OR IGNORE INTO products (type, slug, name, provider, category, badge, rate_or_fee, max_amount_or_cover, tenure_or_type, min_cibil, rating, features, description, is_featured, is_active, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+  );
+  for (const ep of extraProducts) {
+    insertExtra.run(...ep);
   }
 
   const partnersCount = db.prepare("SELECT COUNT(*) as cnt FROM partners").get() as { cnt: number };

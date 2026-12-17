@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowLeft, Send, CheckCircle2, Phone, Mail, MapPin, Loader2 } from "lucide-react";
+import { NavButton } from "@/components/NavButton";
 
 export default function ContactPage() {
   const [fullName, setFullName] = useState("");
@@ -39,12 +39,12 @@ export default function ContactPage() {
     <div className="min-h-screen bg-[#F4F8FF] flex flex-col">
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-[#0B5FFF]">
+          <NavButton href="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-[#0B5FFF]">
             <ArrowLeft className="w-4 h-4" /> Back to Credit Finance
-          </Link>
-          <Link href="/cibil-score" className="text-xs font-bold text-[#0B5FFF] hover:underline">
+          </NavButton>
+          <NavButton href="/cibil-score" className="text-xs font-bold text-[#0B5FFF] hover:underline">
             Check Free CIBIL Score
-          </Link>
+          </NavButton>
         </div>
       </header>
 
@@ -58,22 +58,22 @@ export default function ContactPage() {
             <div className="flex items-start gap-3">
               <Phone className="w-5 h-5 text-[#0B5FFF] shrink-0" />
               <div>
-                <p className="font-bold">Toll-Free Helpline</p>
-                <p className="text-slate-500">+91 1800-120-4590</p>
+                <p className="font-bold">Phone Support</p>
+                <p className="text-slate-500">+91-8763145320</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <Mail className="w-5 h-5 text-[#0B5FFF] shrink-0" />
               <div>
                 <p className="font-bold">Email Support</p>
-                <p className="text-slate-500">support@creditfinance.in</p>
+                <p className="text-slate-500">info@creditfinance.in</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="w-5 h-5 text-[#0B5FFF] shrink-0" />
               <div>
-                <p className="font-bold">Corporate Office</p>
-                <p className="text-slate-500">Tower B, DLF Cyber Hub, Phase 2, Gurugram</p>
+                <p className="font-bold">Office Address</p>
+                <p className="text-slate-500">Plot No. 5, Second Floor, Industrial Area, Tilak Nagar, New Delhi, 110018</p>
               </div>
             </div>
           </div>

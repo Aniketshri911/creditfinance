@@ -2,7 +2,7 @@ import { getSiteSettings } from "@/lib/queries";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { EmiCalculator } from "@/components/EmiCalculator";
-import Link from "next/link";
+import { NavButton } from "@/components/NavButton";
 import { Gauge, ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -34,12 +34,12 @@ export default function CalculatorsPage() {
               Check your Free CIBIL Score in 30 seconds to unlock pre-approved interest rates.
             </p>
           </div>
-          <Link
+          <NavButton
             href="/cibil-score"
             className="inline-flex items-center gap-2 bg-[#00A86B] hover:bg-emerald-600 text-white font-bold px-6 py-3.5 rounded-xl transition text-sm shrink-0"
           >
             <Gauge className="w-4 h-4" /> Check Free CIBIL <ArrowRight className="w-4 h-4" />
-          </Link>
+          </NavButton>
         </div>
       </main>
       <Footer settings={settings} />

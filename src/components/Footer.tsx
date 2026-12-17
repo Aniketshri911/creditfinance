@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ShieldCheck, Lock, Phone, Mail, MapPin } from "lucide-react";
 import type { SiteSettings } from "@/lib/queries";
+import { NavButton } from "./NavButton";
 
 export function Footer({ settings }: { settings: SiteSettings }) {
   return (
@@ -35,24 +35,24 @@ export function Footer({ settings }: { settings: SiteSettings }) {
           <div>
             <h4 className="text-sm font-bold text-white mb-4">Credit &amp; Loans</h4>
             <ul className="space-y-2.5 text-xs">
-              <li><Link href="/cibil-score" className="hover:text-white transition">Free CIBIL Score Check</Link></li>
-              <li><Link href="/credit-cards" className="hover:text-white transition">Compare Credit Cards</Link></li>
-              <li><Link href="/credit-cards?category=Lifetime+Free" className="hover:text-white transition">Lifetime Free Cards</Link></li>
-              <li><Link href="/loans?category=Personal+Loan" className="hover:text-white transition">Personal Loan</Link></li>
-              <li><Link href="/loans?category=Home+Loan" className="hover:text-white transition">Home Loan</Link></li>
-              <li><Link href="/loans?category=Business+Loan" className="hover:text-white transition">Business Loan</Link></li>
+              <li><NavButton href="/cibil-score" className="hover:text-white transition">Free CIBIL Score Check</NavButton></li>
+              <li><NavButton href="/credit-cards" className="hover:text-white transition">Compare Credit Cards</NavButton></li>
+              <li><NavButton href="/credit-cards?category=Lifetime+Free" className="hover:text-white transition">Lifetime Free Cards</NavButton></li>
+              <li><NavButton href="/loans?category=Personal+Loan" className="hover:text-white transition">Personal Loan</NavButton></li>
+              <li><NavButton href="/loans?category=Home+Loan" className="hover:text-white transition">Home Loan</NavButton></li>
+              <li><NavButton href="/saving-accounts" className="hover:text-white transition">Saving Accounts</NavButton></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-sm font-bold text-white mb-4">Insurance &amp; Tools</h4>
+            <h4 className="text-sm font-bold text-white mb-4">Insurance &amp; Investments</h4>
             <ul className="space-y-2.5 text-xs">
-              <li><Link href="/insurance?category=Term+Life" className="hover:text-white transition">Term Life Insurance</Link></li>
-              <li><Link href="/insurance?category=Health+Insurance" className="hover:text-white transition">Health Insurance</Link></li>
-              <li><Link href="/insurance?category=Motor+Insurance" className="hover:text-white transition">Car &amp; Bike Insurance</Link></li>
-              <li><Link href="/calculators" className="hover:text-white transition">EMI Calculator</Link></li>
-              <li><Link href="/track-application" className="hover:text-white transition">Track Application</Link></li>
-              <li><Link href="/admin" className="hover:text-white transition text-blue-300">Admin CMS Portal</Link></li>
+              <li><NavButton href="/insurance?category=Term+Life" className="hover:text-white transition">Term Life Insurance</NavButton></li>
+              <li><NavButton href="/insurance?category=Health+Insurance" className="hover:text-white transition">Health Insurance</NavButton></li>
+              <li><NavButton href="/investments" className="hover:text-white transition">Mutual Funds &amp; Demat</NavButton></li>
+              <li><NavButton href="/calculators" className="hover:text-white transition">EMI Calculator</NavButton></li>
+              <li><NavButton href="/track-application" className="hover:text-white transition">Track Application</NavButton></li>
+              <li><NavButton href="/admin" className="hover:text-white transition text-blue-300">Admin CMS Portal</NavButton></li>
             </ul>
           </div>
 
@@ -78,9 +78,9 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         <div className="border-t border-slate-800 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <p>© {new Date().getFullYear()} {settings.brand_name || "Credit Finance"}. All rights reserved.</p>
           <div className="flex items-center gap-5">
-            <Link href="/about" className="hover:text-slate-300">About</Link>
-            <Link href="/contact" className="hover:text-slate-300">Contact &amp; Grievance</Link>
-            <Link href="/cibil-score" className="hover:text-slate-300">Check CIBIL</Link>
+            <NavButton href="/#about" className="hover:text-slate-300">About</NavButton>
+            <NavButton href="/contact" className="hover:text-slate-300">Contact &amp; Grievance</NavButton>
+            <NavButton href="/cibil-score" className="hover:text-slate-300">Check CIBIL</NavButton>
           </div>
         </div>
       </div>

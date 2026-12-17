@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Check,
   Sparkles,
+  Landmark,
 } from "lucide-react";
 import type { CibilCheckRecord, ProductItem } from "@/lib/queries";
 import { CibilGauge } from "./CibilGauge";
@@ -22,6 +23,8 @@ interface MatchedBundle {
   cards: ProductItem[];
   loans: ProductItem[];
   insurance: ProductItem[];
+  savingAccounts?: ProductItem[];
+  investments?: ProductItem[];
 }
 
 export function CibilClientPage() {
@@ -37,7 +40,7 @@ export function CibilClientPage() {
 
   const [report, setReport] = useState<CibilCheckRecord | null>(null);
   const [matched, setMatched] = useState<MatchedBundle | null>(null);
-  const [offerTab, setOfferTab] = useState<"credit_card" | "loan" | "insurance">("credit_card");
+  const [offerTab, setOfferTab] = useState<"credit_card" | "loan" | "insurance" | "saving_account" | "investment">("credit_card");
   const [applyTarget, setApplyTarget] = useState<ApplyProductTarget | null>(null);
 
   async function handleCheckScore(e: React.FormEvent) {
@@ -79,6 +82,10 @@ export function CibilClientPage() {
       ? matched.cards
       : offerTab === "loan"
       ? matched.loans
+      : offerTab === "saving_account"
+      ? matched.savingAccounts || []
+      : offerTab === "investment"
+      ? matched.investments || []
       : matched.insurance;
 
   return (
@@ -332,6 +339,26 @@ export function CibilClientPage() {
                   }`}
                 >
                   <HeartHandshake className="w-3.5 h-3.5" /> Insurance ({matched?.insurance.length || 0})
+                </button>
+                <button
+                  onClick={() => setOfferTab("saving_account")}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                    offerTab === "saving_account"
+                      ? "bg-[#0B5FFF] text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  <Landmark className="w-3.5 h-3.5" /> Saving Accounts ({matched?.savingAccounts?.length || 0})
+                </button>
+                <button
+                  onClick={() => setOfferTab("investment")}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                    offerTab === "investment"
+                      ? "bg-[#0B5FFF] text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  <TrendingUp className="w-3.5 h-3.5" /> Investments ({matched?.investments?.length || 0})
                 </button>
               </div>
             </div>

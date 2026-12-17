@@ -38,7 +38,7 @@ export interface ServiceItem {
 
 export interface ProductItem {
   id: number;
-  type: "credit_card" | "loan" | "insurance";
+  type: "credit_card" | "loan" | "insurance" | "saving_account" | "investment";
   slug: string;
   name: string;
   provider: string;
@@ -159,7 +159,7 @@ export function getServices(activeOnly = true): ServiceItem[] {
 
 export function getProducts(
   options: {
-    type?: "credit_card" | "loan" | "insurance";
+    type?: "credit_card" | "loan" | "insurance" | "saving_account" | "investment";
     category?: string;
     featuredOnly?: boolean;
     activeOnly?: boolean;
@@ -249,6 +249,8 @@ export function getMatchedOffersForScore(score: number) {
     });
 
   const insurance = all.filter((p) => p.type === "insurance");
+  const savingAccounts = all.filter((p) => p.type === "saving_account");
+  const investments = all.filter((p) => p.type === "investment");
 
-  return { cards, loans, insurance };
+  return { cards, loans, insurance, savingAccounts, investments };
 }

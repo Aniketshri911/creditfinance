@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Search, Loader2, CheckCircle2, Clock, ArrowLeft } from "lucide-react";
+import { NavButton } from "@/components/NavButton";
 
 interface TrackedApp {
   reference_id: string;
@@ -43,12 +43,12 @@ export default function TrackApplicationPage() {
     <div className="min-h-screen bg-[#F4F8FF] flex flex-col">
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-[#0B5FFF]">
+          <NavButton href="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-[#0B5FFF]">
             <ArrowLeft className="w-4 h-4" /> Back to Credit Finance
-          </Link>
-          <Link href="/cibil-score" className="text-xs font-bold text-[#0B5FFF] hover:underline">
+          </NavButton>
+          <NavButton href="/cibil-score" className="text-xs font-bold text-[#0B5FFF] hover:underline">
             Check Free CIBIL Score
-          </Link>
+          </NavButton>
         </div>
       </header>
 

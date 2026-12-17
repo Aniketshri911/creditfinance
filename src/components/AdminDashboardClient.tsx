@@ -516,6 +516,8 @@ export function AdminDashboardClient({
                       { k: "credit_card", l: "Credit Cards" },
                       { k: "loan", l: "Loans" },
                       { k: "insurance", l: "Insurance" },
+                      { k: "saving_account", l: "Saving Accounts" },
+                      { k: "investment", l: "Investments" },
                     ].map((f) => (
                       <button
                         key={f.k}
@@ -619,6 +621,8 @@ export function AdminDashboardClient({
                             <option value="credit_card">Credit Card</option>
                             <option value="loan">Loan</option>
                             <option value="insurance">Insurance</option>
+                            <option value="saving_account">Saving Account</option>
+                            <option value="investment">Investment (MF / Demat)</option>
                           </select>
                         </div>
                         <div>

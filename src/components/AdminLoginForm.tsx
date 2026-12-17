@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Lock, Loader2, ArrowLeft } from "lucide-react";
+import { NavButton } from "./NavButton";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -48,9 +48,9 @@ export function AdminLoginForm() {
               <p className="text-xs text-slate-500">Credit Finance Control Center</p>
             </div>
           </div>
-          <Link href="/" className="text-xs font-bold text-[#0B5FFF] hover:underline inline-flex items-center gap-1">
+          <NavButton href="/" className="text-xs font-bold text-[#0B5FFF] hover:underline inline-flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Site
-          </Link>
+          </NavButton>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">

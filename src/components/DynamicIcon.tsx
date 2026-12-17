@@ -12,6 +12,7 @@ import {
   Sparkles,
   Award,
   TrendingUp,
+  Landmark,
 } from "lucide-react";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -28,6 +29,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Sparkles,
   Award,
   TrendingUp,
+  Landmark,
 };
 
 export function DynamicIcon({

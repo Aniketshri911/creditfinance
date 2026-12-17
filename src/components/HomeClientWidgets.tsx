@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Check, Star, ArrowRight, ChevronDown } from "lucide-react";
 import type { ProductItem, FaqItem } from "@/lib/queries";
 import { ApplyModal, type ApplyProductTarget } from "./ApplyModal";
+import { NavButton } from "./NavButton";
 
 export function FeaturedProductsSection({ products }: { products: ProductItem[] }) {
-  const [activeTab, setActiveTab] = useState<"all" | "credit_card" | "loan" | "insurance">("all");
+  const [activeTab, setActiveTab] = useState<
+    "all" | "credit_card" | "loan" | "insurance" | "saving_account" | "investment"
+  >("all");
   const [applyTarget, setApplyTarget] = useState<ApplyProductTarget | null>(null);
 
   const visible = products
@@ -32,6 +34,8 @@ export function FeaturedProductsSection({ products }: { products: ProductItem[] 
             { key: "credit_card", label: "Credit Cards" },
             { key: "loan", label: "Loans" },
             { key: "insurance", label: "Insurance" },
+            { key: "saving_account", label: "Saving Account" },
+            { key: "investment", label: "Investment" },
           ].map((t) => (
             <button
               key={t.key}
@@ -114,18 +118,22 @@ export function FeaturedProductsSection({ products }: { products: ProductItem[] 
       </div>
 
       <div className="mt-8 text-center">
-        <Link
+        <NavButton
           href={
             activeTab === "loan"
               ? "/loans"
               : activeTab === "insurance"
               ? "/insurance"
+              : activeTab === "saving_account"
+              ? "/saving-accounts"
+              : activeTab === "investment"
+              ? "/investments"
               : "/credit-cards"
           }
           className="inline-flex items-center gap-2 text-sm font-bold text-[#0B5FFF] hover:underline"
         >
-          View All {activeTab === "all" ? "Credit Cards, Loans & Insurance" : activeTab.replace("_", " ")} <ArrowRight className="w-4 h-4" />
-        </Link>
+          View All {activeTab === "all" ? "Products & Offers" : activeTab.replace("_", " ")} <ArrowRight className="w-4 h-4" />
+        </NavButton>
       </div>
 
       <ApplyModal product={applyTarget} onClose={() => setApplyTarget(null)} />
