@@ -81,9 +81,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           <NavButton href="/investments" className="hover:text-[#0B5FFF] transition">
             Investment
           </NavButton>
-          <NavButton href="/calculators" className="hover:text-[#0B5FFF] transition">
-            Calculators
-          </NavButton>
           <NavButton href="/#about" className="hover:text-[#0B5FFF] transition">
             About Us
           </NavButton>
@@ -133,9 +130,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           </NavButton>
           <NavButton href="/investments" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Investment (Mutual Funds &amp; Demat)
-          </NavButton>
-          <NavButton href="/calculators" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            EMI &amp; Eligibility Calculators
           </NavButton>
           <NavButton href="/track-application" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Track Application
