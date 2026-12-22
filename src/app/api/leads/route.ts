@@ -24,13 +24,20 @@ function getNextSubId(): string {
 function buildTrackingRedirect(rawUrl: string, subId: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) return "";
+
+  const encoded = encodeURIComponent(subId);
+  const placeholderRegex = /\{sub_aff_id\}|\{subid\}|\{sub_id\}|%7Bsub_aff_id%7D|%7Bsubid%7D|%7Bsub_id%7D/gi;
+  if (placeholderRegex.test(trimmed)) {
+    return trimmed.replace(placeholderRegex, encoded);
+  }
+
   try {
     const url = new URL(trimmed);
     url.searchParams.set("sub_aff_id", subId);
     return url.toString();
   } catch {
     const sep = trimmed.includes("?") ? "&" : "?";
-    return `${trimmed}${sep}sub_aff_id=${encodeURIComponent(subId)}`;
+    return `${trimmed}${sep}sub_aff_id=${encoded}`;
   }
 }
 

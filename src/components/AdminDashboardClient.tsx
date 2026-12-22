@@ -713,7 +713,7 @@ export function AdminDashboardClient({
 
                       <div className="text-xs">
                         <label className="font-semibold block mb-1">
-                          Tracking URL (e.g. https://oralfish.o18.click/c?o=21971601&amp;m=1446&amp;a=27954&amp;sub_aff_id=1234)
+                          Tracking URL (use {"{sub_aff_id}"} where Sub ID should pass)
                         </label>
                         <input
                           type="url"
