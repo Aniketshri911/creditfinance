@@ -8,18 +8,13 @@ export function Footer({ settings }: { settings: SiteSettings }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
+            <div className="space-y-2">
               <img
                 src="/cf-logo.png"
                 alt={settings.brand_name || "Credit Finance"}
-                className="h-9 w-auto object-contain bg-white rounded-lg p-1"
+                className="h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
               />
-              <div>
-                <span className="text-xl font-extrabold text-white">
-                  {settings.brand_name || "Credit Finance"}
-                </span>
-                <p className="text-xs text-emerald-400 font-medium">{settings.tagline}</p>
-              </div>
+              <p className="text-xs text-emerald-400 font-medium">{settings.tagline}</p>
             </div>
             <p className="text-xs leading-relaxed text-slate-400 max-w-md">
               {settings.footer_disclaimer}

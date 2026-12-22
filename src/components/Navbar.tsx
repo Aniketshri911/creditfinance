@@ -113,20 +113,12 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <NavButton href="/" className="flex items-center gap-2.5 shrink-0">
+        <NavButton href="/" className="flex items-center shrink-0">
           <img
             src="/cf-logo.png"
             alt={settings.brand_name || "Credit Finance"}
-            className="h-9 w-auto object-contain"
+            className="h-10 w-auto object-contain"
           />
-          <div>
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              {settings.brand_name || "Credit Finance"}
-            </span>
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#00A86B] -mt-1">
-              Smart Credit &amp; Protection
-            </span>
-          </div>
         </NavButton>
 
         <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-700">
