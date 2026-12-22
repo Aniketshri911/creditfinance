@@ -65,6 +65,7 @@ function initSchema(db: DatabaseSync) {
       rating REAL NOT NULL DEFAULT 4.7,
       features TEXT NOT NULL DEFAULT '[]',
       description TEXT NOT NULL DEFAULT '',
+      tracking_url TEXT NOT NULL DEFAULT '',
       is_featured INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0
@@ -125,6 +126,7 @@ function initSchema(db: DatabaseSync) {
       full_name TEXT NOT NULL,
       mobile TEXT NOT NULL,
       email TEXT DEFAULT '',
+      pan TEXT DEFAULT '',
       city TEXT DEFAULT '',
       product_type TEXT NOT NULL,
       product_id INTEGER,
@@ -132,9 +134,15 @@ function initSchema(db: DatabaseSync) {
       cibil_score INTEGER,
       monthly_income INTEGER DEFAULT 0,
       loan_amount INTEGER DEFAULT 0,
+      sub_id TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'New',
       notes TEXT DEFAULT '',
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS counters (
+      key TEXT PRIMARY KEY,
+      value INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS admin_users (
@@ -145,6 +153,19 @@ function initSchema(db: DatabaseSync) {
       role TEXT NOT NULL DEFAULT 'super_admin'
     );
   `);
+
+  const prodCols = db.prepare("PRAGMA table_info(products)").all() as { name: string }[];
+  if (!prodCols.some((c) => c.name === "tracking_url")) {
+    db.exec("ALTER TABLE products ADD COLUMN tracking_url TEXT NOT NULL DEFAULT '';");
+  }
+  const leadCols = db.prepare("PRAGMA table_info(leads)").all() as { name: string }[];
+  if (!leadCols.some((c) => c.name === "pan")) {
+    db.exec("ALTER TABLE leads ADD COLUMN pan TEXT DEFAULT '';");
+  }
+  if (!leadCols.some((c) => c.name === "sub_id")) {
+    db.exec("ALTER TABLE leads ADD COLUMN sub_id TEXT DEFAULT '';");
+  }
+  db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('sub_id_counter', 54)").run();
 }
 
 function seedDatabase(db: DatabaseSync) {
@@ -621,6 +642,125 @@ function seedDatabase(db: DatabaseSync) {
       4.7,
       JSON.stringify(["₹0 account opening & free 1st year AMC", "ARQ Prime smart investment recommendations", "Seamless Mutual Fund & Sovereign Gold Bond investing"]),
       "All-in-one Demat and Mutual Fund investment account for beginners and active investors.",
+      0,
+      3,
+    ],
+    [
+      "loan",
+      "hdfc-credila-education-loan",
+      "HDFC Credila Education Loan",
+      "HDFC Credila",
+      "Education Loan",
+      "100% Tuition Cover",
+      "9.50% - 11.75% p.a.",
+      "Up to ₹1.5 Crore",
+      "Up to 15 Years",
+      650,
+      4.8,
+      JSON.stringify(["Covers tuition, living & travel expenses in India & abroad", "Tax benefit under Section 80E", "Flexible moratorium period"]),
+      "Dedicated education loan for Indian and overseas universities.",
+      0,
+      7,
+    ],
+    [
+      "loan",
+      "icici-auto-loan",
+      "ICICI Bank Auto Loan",
+      "ICICI Bank",
+      "Auto Loan",
+      "90% On-Road",
+      "8.90% - 11.00% p.a.",
+      "Up to ₹1 Crore",
+      "12 to 84 Months",
+      680,
+      4.7,
+      JSON.stringify(["Up to 90% on-road funding for new & used cars", "Fast digital sanction", "Attractive fixed interest rates"]),
+      "Quick auto loan for new and pre-owned vehicles.",
+      0,
+      8,
+    ],
+    [
+      "insurance",
+      "lic-jeevan-umang-life",
+      "LIC Jeevan Umang Life Plan",
+      "LIC of India",
+      "Life Insurance",
+      "Whole Life Cover",
+      "Starts @ ₹1,200/mo",
+      "₹25 Lakh - ₹2 Cr Cover",
+      "Whole Life (Up to Age 100)",
+      600,
+      4.8,
+      JSON.stringify(["Guaranteed annual survival benefits after premium term", "Lump-sum maturity & death benefit", "Tax benefits under 80C & 10(10D)"]),
+      "Trusted whole-life protection plus savings plan.",
+      0,
+      7,
+    ],
+    [
+      "insurance",
+      "tata-aig-travel-guard",
+      "Tata AIG International Travel Guard",
+      "Tata AIG",
+      "Travel Insurance",
+      "Instant Policy",
+      "Starts @ ₹450/trip",
+      "Up to $500,000 Medical",
+      "Single / Multi-Trip",
+      550,
+      4.8,
+      JSON.stringify(["Covers medical emergencies, flight delays & lost baggage", "Schengen & worldwide compliant", "24x7 global cashless assistance"]),
+      "Comprehensive international & domestic travel protection.",
+      0,
+      8,
+    ],
+    [
+      "insurance",
+      "bajaj-allianz-home-shield",
+      "Bajaj Allianz My Home Insurance",
+      "Bajaj Allianz",
+      "Home Insurance",
+      "Upto 25% Off",
+      "Starts @ ₹80/mo",
+      "₹50 Lakh - ₹5 Cr Cover",
+      "1 to 10 Years",
+      550,
+      4.7,
+      JSON.stringify(["Protects structure & household contents against fire, flood & theft", "Covers jewellery & electronics", "Quick claim settlement"]),
+      "Affordable protection for homeowners and tenants.",
+      0,
+      9,
+    ],
+    [
+      "investment",
+      "bajaj-finance-fixed-deposit",
+      "Bajaj Finance Digital Fixed Deposit",
+      "Bajaj Finserv",
+      "Fixed Deposit",
+      "Up to 8.60% p.a.",
+      "8.25% - 8.60% p.a.",
+      "₹15,000 to ₹5 Crore",
+      "12 to 60 Months",
+      550,
+      4.9,
+      JSON.stringify(["CRISIL AAA/STABLE highest safety rating", "Extra 0.25% p.a. for senior citizens", "Flexible monthly, quarterly or maturity payout"]),
+      "High-yield corporate Fixed Deposit with guaranteed returns.",
+      0,
+      4,
+    ],
+    [
+      "saving_account",
+      "icici-smart-current-account",
+      "ICICI InstaBIZ Current Account",
+      "ICICI Bank",
+      "Current Account",
+      "Zero Balance*",
+      "Free NEFT / RTGS",
+      "Unlimited Digital Txns",
+      "For Businesses & MSMEs",
+      600,
+      4.8,
+      JSON.stringify(["Instant digital current account opening", "Free NEFT, RTGS & IMPS collections", "Integrated GST & vendor payout tools"]),
+      "Smart business current account for proprietors, startups, and MSMEs.",
       0,
       3,
     ],

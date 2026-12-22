@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
       `INSERT INTO products (
         type, slug, name, provider, category, badge, rate_or_fee,
         max_amount_or_cover, tenure_or_type, min_cibil, rating, features,
-        description, is_featured, is_active, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        description, tracking_url, is_featured, is_active, sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       String(body.type || "credit_card"),
@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
       Number(body.rating || 4.7),
       JSON.stringify(featuresArray),
       String(body.description || ""),
+      String(body.tracking_url || "").trim(),
       body.is_featured ? 1 : 0,
       body.is_active === false || body.is_active === 0 ? 0 : 1,
       Number(body.sort_order || 0)
@@ -80,7 +81,7 @@ export async function PUT(req: NextRequest) {
     `UPDATE products SET
       type = ?, name = ?, provider = ?, category = ?, badge = ?, rate_or_fee = ?,
       max_amount_or_cover = ?, tenure_or_type = ?, min_cibil = ?, rating = ?,
-      features = ?, description = ?, is_featured = ?, is_active = ?, sort_order = ?
+      features = ?, description = ?, tracking_url = ?, is_featured = ?, is_active = ?, sort_order = ?
      WHERE id = ?`
   ).run(
     String(body.type || "credit_card"),
@@ -95,6 +96,7 @@ export async function PUT(req: NextRequest) {
     Number(body.rating || 4.7),
     JSON.stringify(featuresArray),
     String(body.description || ""),
+    String(body.tracking_url || "").trim(),
     body.is_featured ? 1 : 0,
     body.is_active === false || body.is_active === 0 ? 0 : 1,
     Number(body.sort_order || 0),

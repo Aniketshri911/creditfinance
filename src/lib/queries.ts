@@ -51,6 +51,7 @@ export interface ProductItem {
   rating: number;
   features: string[];
   description: string;
+  tracking_url: string;
   is_featured: number;
   is_active: number;
   sort_order: number;
@@ -111,6 +112,7 @@ export interface LeadRecord {
   full_name: string;
   mobile: string;
   email: string;
+  pan: string;
   city: string;
   product_type: string;
   product_id: number | null;
@@ -118,6 +120,7 @@ export interface LeadRecord {
   cibil_score: number | null;
   monthly_income: number;
   loan_amount: number;
+  sub_id: string;
   status: string;
   notes: string;
   created_at: string;

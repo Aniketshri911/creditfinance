@@ -13,8 +13,70 @@ import {
 import type { SiteSettings } from "@/lib/queries";
 import { NavButton } from "./NavButton";
 
+interface NavDropdownItem {
+  label: string;
+  href: string;
+}
+
+const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> = {
+  "Credit Cards": {
+    href: "/credit-cards",
+    items: [
+      { label: "All Credit Cards", href: "/credit-cards" },
+      { label: "Cashback Cards", href: "/credit-cards?category=Cashback" },
+      { label: "Lifetime Free Cards", href: "/credit-cards?category=Lifetime+Free" },
+      { label: "RuPay UPI Cards", href: "/credit-cards?category=UPI+RuPay" },
+      { label: "Utility & Bills Cards", href: "/credit-cards?category=Utility+%26+Bills" },
+      { label: "FD Backed Cards", href: "/credit-cards?category=FD+Backed" },
+    ],
+  },
+  Loans: {
+    href: "/loans",
+    items: [
+      { label: "All Loans", href: "/loans" },
+      { label: "Personal Loan", href: "/loans?category=Personal+Loan" },
+      { label: "Business Loan", href: "/loans?category=Business+Loan" },
+      { label: "Home Loan", href: "/loans?category=Home+Loan" },
+      { label: "Loan Against Property (LAP)", href: "/loans?category=Loan+Against+Property" },
+      { label: "Education Loan", href: "/loans?category=Education+Loan" },
+      { label: "Auto Loan", href: "/loans?category=Auto+Loan" },
+    ],
+  },
+  Insurance: {
+    href: "/insurance",
+    items: [
+      { label: "All Insurance Plans", href: "/insurance" },
+      { label: "Health Insurance", href: "/insurance?category=Health+Insurance" },
+      { label: "Life Insurance", href: "/insurance?category=Life+Insurance" },
+      { label: "Term Insurance", href: "/insurance?category=Term+Life" },
+      { label: "Motor Insurance", href: "/insurance?category=Motor+Insurance" },
+      { label: "Travel Insurance", href: "/insurance?category=Travel+Insurance" },
+      { label: "Home Insurance", href: "/insurance?category=Home+Insurance" },
+    ],
+  },
+  "Bank Account": {
+    href: "/saving-accounts",
+    items: [
+      { label: "All Bank Accounts", href: "/saving-accounts" },
+      { label: "High-Interest Saving Account", href: "/saving-accounts?category=High+Interest" },
+      { label: "Zero Balance Saving Account", href: "/saving-accounts?category=Zero+Balance" },
+      { label: "Current Account", href: "/saving-accounts?category=Current+Account" },
+    ],
+  },
+  Investment: {
+    href: "/investments",
+    items: [
+      { label: "All Investments", href: "/investments" },
+      { label: "Mutual Funds", href: "/investments?category=Mutual+Funds" },
+      { label: "Demat Account", href: "/investments?category=Demat+Account" },
+      { label: "Fixed Deposit", href: "/investments?category=Fixed+Deposit" },
+    ],
+  },
+};
+
 export function Navbar({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
@@ -66,21 +128,38 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
         </NavButton>
 
         <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-700">
-          <NavButton href="/credit-cards" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
-            Credit Cards <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </NavButton>
-          <NavButton href="/loans" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
-            Loans <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </NavButton>
-          <NavButton href="/insurance" className="hover:text-[#0B5FFF] transition flex items-center gap-1">
-            Insurance <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </NavButton>
-          <NavButton href="/saving-accounts" className="hover:text-[#0B5FFF] transition">
-            Saving Account
-          </NavButton>
-          <NavButton href="/investments" className="hover:text-[#0B5FFF] transition">
-            Investment
-          </NavButton>
+          {Object.entries(NAV_DROPDOWNS).map(([label, config]) => (
+            <div
+              key={label}
+              className="relative"
+              onMouseEnter={() => setOpenMenu(label)}
+              onMouseLeave={() => setOpenMenu(null)}
+            >
+              <NavButton
+                href={config.href}
+                onClick={() => setOpenMenu(openMenu === label ? null : label)}
+                className="hover:text-[#0B5FFF] transition flex items-center gap-1 py-5"
+              >
+                {label} <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </NavButton>
+
+              {openMenu === label && (
+                <div className="absolute left-0 top-full -mt-1 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50">
+                  {config.items.map((item) => (
+                    <NavButton
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setOpenMenu(null)}
+                      className="w-full px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-[#F4F8FF] hover:text-[#0B5FFF] transition block"
+                    >
+                      {item.label}
+                    </NavButton>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+
           <NavButton href="/#about" className="hover:text-[#0B5FFF] transition">
             About Us
           </NavButton>
@@ -120,16 +199,16 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
             Credit Cards
           </NavButton>
           <NavButton href="/loans" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Personal, Home &amp; Business Loans
+            Loans (Personal, Business, Home, LAP, Education, Auto)
           </NavButton>
           <NavButton href="/insurance" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Term, Health &amp; Motor Insurance
+            Insurance (Health, Life, Term, Motor, Travel, Home)
           </NavButton>
           <NavButton href="/saving-accounts" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Saving Account
+            Bank Account (Saving &amp; Current)
           </NavButton>
           <NavButton href="/investments" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Investment (Mutual Funds &amp; Demat)
+            Investment (Mutual Funds, Demat &amp; FD)
           </NavButton>
           <NavButton href="/track-application" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Track Application

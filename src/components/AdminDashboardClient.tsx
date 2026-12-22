@@ -154,12 +154,14 @@ export function AdminDashboardClient({
   }
 
   function exportLeadsCsv() {
-    const headers = ["Ref ID", "Name", "Mobile", "Email", "Product Type", "Product", "CIBIL", "Income", "Loan Amount", "Status", "Created"];
+    const headers = ["Ref ID", "Sub ID", "Name", "Mobile", "Email", "PAN", "Product Type", "Product", "CIBIL", "Income", "Loan Amount", "Status", "Created"];
     const rows = leads.map((l) => [
       l.reference_id,
+      l.sub_id || "",
       l.full_name,
       l.mobile,
       l.email,
+      l.pan || "",
       l.product_type,
       l.product_name,
       l.cibil_score ?? "",
@@ -436,10 +438,13 @@ export function AdminDashboardClient({
                       <tbody className="divide-y divide-slate-100">
                         {leads.map((l) => (
                           <tr key={l.id}>
-                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.reference_id}</td>
+                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">
+                              {l.reference_id}
+                              {l.sub_id && <span className="block text-[10px] text-emerald-700">{l.sub_id}</span>}
+                            </td>
                             <td className="p-3.5">
                               <p className="font-bold text-slate-900">{l.full_name}</p>
-                              <p className="text-slate-400">{l.mobile} {l.city ? `• ${l.city}` : ""}</p>
+                              <p className="text-slate-400">{l.mobile} {l.pan ? `• ${l.pan}` : ""}</p>
                             </td>
                             <td className="p-3.5">
                               <p className="font-semibold text-slate-800">{l.product_name}</p>
@@ -704,6 +709,19 @@ export function AdminDashboardClient({
                             className="w-full border rounded-lg p-2"
                           />
                         </div>
+                      </div>
+
+                      <div className="text-xs">
+                        <label className="font-semibold block mb-1">
+                          Tracking URL (e.g. https://oralfish.o18.click/c?o=21971601&amp;m=1446&amp;a=27954&amp;sub_aff_id=1234)
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://..."
+                          value={editingProduct.tracking_url || ""}
+                          onChange={(e) => setEditingProduct({ ...editingProduct, tracking_url: e.target.value })}
+                          className="w-full border rounded-lg p-2 font-mono"
+                        />
                       </div>
 
                       <div className="text-xs">

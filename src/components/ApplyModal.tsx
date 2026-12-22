@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, CheckCircle2, ShieldCheck, Loader2 } from "lucide-react";
+import { X, CheckCircle2, ShieldCheck, Loader2, ExternalLink } from "lucide-react";
 
 export interface ApplyProductTarget {
   id?: number | null;
@@ -9,6 +9,9 @@ export interface ApplyProductTarget {
   name: string;
   provider?: string;
 }
+
+const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ApplyModal({
   product,
@@ -20,6 +23,7 @@ export function ApplyModal({
     full_name?: string;
     mobile?: string;
     email?: string;
+    pan?: string;
     cibil_score?: number;
     cibil_check_id?: number;
     monthly_income?: number;
@@ -29,18 +33,43 @@ export function ApplyModal({
   const [fullName, setFullName] = useState(prefill?.full_name || "");
   const [mobile, setMobile] = useState(prefill?.mobile || "");
   const [email, setEmail] = useState(prefill?.email || "");
+  const [pan, setPan] = useState(prefill?.pan || "");
   const [city, setCity] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState(String(prefill?.monthly_income || 50000));
   const [loanAmount, setLoanAmount] = useState(product?.type === "loan" ? "500000" : "0");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [submittedRef, setSubmittedRef] = useState("");
+  const [subId, setSubId] = useState("");
+  const [redirectUrl, setRedirectUrl] = useState("");
 
   if (!product) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!product) return;
+
+    const cleanMobile = mobile.replace(/\D/g, "");
+    const cleanPan = pan.trim().toUpperCase();
+    const cleanEmail = email.trim();
+
+    if (!fullName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
+      setError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+    if (!PAN_REGEX.test(cleanPan)) {
+      setError("Please enter a valid PAN number in AAAAA0000A format (e.g. ABCDE1234F).");
+      return;
+    }
+
     setLoading(true);
     setError("");
     try {
@@ -48,9 +77,10 @@ export function ApplyModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: fullName,
-          mobile,
-          email,
+          full_name: fullName.trim(),
+          mobile: cleanMobile,
+          email: cleanEmail,
+          pan: cleanPan,
           city,
           product_type: product.type,
           product_id: product.id || null,
@@ -66,6 +96,11 @@ export function ApplyModal({
         setError(data.error || "Unable to submit application.");
       } else {
         setSubmittedRef(data.lead.reference_id);
+        setSubId(data.sub_id || "");
+        if (data.redirect_url) {
+          setRedirectUrl(data.redirect_url);
+          window.open(data.redirect_url, "_blank", "noopener,noreferrer");
+        }
       }
     } catch {
       setError("Network error. Please try again.");
@@ -102,13 +137,25 @@ export function ApplyModal({
                 Our certified advisor will reach out shortly for your{" "}
                 <span className="font-semibold text-slate-800">{product.name}</span>.
               </p>
-              <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
                 <p className="text-xs text-slate-500">Application Reference ID</p>
                 <p className="text-lg font-mono font-bold text-[#0B5FFF]">{submittedRef}</p>
+                {subId && (
+                  <p className="text-[11px] font-mono text-slate-500">Tracking Sub ID: {subId}</p>
+                )}
               </div>
+              {redirectUrl && (
+                <button
+                  type="button"
+                  onClick={() => window.open(redirectUrl, "_blank", "noopener,noreferrer")}
+                  className="mt-4 w-full bg-[#00A86B] hover:bg-emerald-600 text-white font-semibold py-2.5 rounded-xl transition inline-flex items-center justify-center gap-2 text-sm cursor-pointer"
+                >
+                  Continue to Partner Offer <ExternalLink className="w-4 h-4" />
+                </button>
+              )}
               <button
                 onClick={onClose}
-                className="mt-6 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition"
+                className="mt-3 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
                 Done
               </button>
@@ -139,9 +186,36 @@ export function ApplyModal({
                   <input
                     required
                     value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     placeholder="10-digit mobile"
                     maxLength={10}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">PAN Number *</label>
+                  <input
+                    required
+                    value={pan}
+                    onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
+                    placeholder="ABCDE1234F"
+                    maxLength={10}
+                    pattern="[A-Z]{5}[0-9]{4}[A-Z]"
+                    title="Enter valid PAN in AAAAA0000A format"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email ID *</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                   />
                 </div>
@@ -150,23 +224,13 @@ export function ApplyModal({
                   <input
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Mumbai"
+                    placeholder="e.g. New Delhi"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
-                  />
-                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Monthly Income (₹)</label>
                   <input
@@ -176,28 +240,25 @@ export function ApplyModal({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                   />
                 </div>
+                {product.type === "loan" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Loan Amount (₹)</label>
+                    <input
+                      type="number"
+                      value={loanAmount}
+                      onChange={(e) => setLoanAmount(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
+                    />
+                  </div>
+                )}
               </div>
-
-              {product.type === "loan" && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Required Loan Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    value={loanAmount}
-                    onChange={(e) => setLoanAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
-                  />
-                </div>
-              )}
 
               {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#0B5FFF] hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+                className="w-full bg-[#0B5FFF] hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {loading ? "Submitting..." : "Submit Application"}

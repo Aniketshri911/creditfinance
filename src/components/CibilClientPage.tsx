@@ -439,6 +439,7 @@ export function CibilClientPage() {
               full_name: report.full_name,
               mobile: report.mobile,
               email: report.email,
+              pan: report.pan,
               cibil_score: report.score,
               cibil_check_id: report.id,
               monthly_income: report.monthly_income,
