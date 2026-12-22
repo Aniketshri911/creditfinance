@@ -102,7 +102,7 @@ export function ApplyModal({
         window.location.href = data.redirect_url;
         return;
       } else {
-        setSubmittedRef(data.lead.reference_id);
+        setError("Tracking link is not set for this offer in Admin Panel.");
       }
     } catch {
       setError("Network error. Please try again.");

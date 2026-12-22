@@ -578,6 +578,9 @@ export function AdminDashboardClient({
                           </div>
                           <h3 className="font-bold text-slate-900">{p.name}</h3>
                           <p className="text-xs text-slate-500 mt-1">{p.rate_or_fee} • Min CIBIL {p.min_cibil}+</p>
+                          <p className={`text-[11px] font-semibold mt-1.5 ${p.tracking_url ? "text-[#00A86B]" : "text-amber-600"}`}>
+                            {p.tracking_url ? "Tracking URL Set" : "No Tracking URL"}
+                          </p>
                         </div>
                         <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
                           <button
@@ -718,8 +721,8 @@ export function AdminDashboardClient({
                           Tracking URL (use {"{sub_aff_id}"} where Sub ID should pass)
                         </label>
                         <input
-                          type="url"
-                          placeholder="https://..."
+                          type="text"
+                          placeholder="https://oralfish.o18.click/c?o=...&sub_aff_id={sub_aff_id}"
                           value={editingProduct.tracking_url || ""}
                           onChange={(e) => setEditingProduct({ ...editingProduct, tracking_url: e.target.value })}
                           className="w-full border rounded-lg p-2 font-mono"
