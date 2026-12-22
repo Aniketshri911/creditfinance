@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X, CheckCircle2, ShieldCheck, Loader2, ExternalLink } from "lucide-react";
+import { X, CheckCircle2, ShieldCheck, Loader2 } from "lucide-react";
 
 export interface ApplyProductTarget {
   id?: number | null;
@@ -37,11 +37,11 @@ export function ApplyModal({
   const [city, setCity] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState(String(prefill?.monthly_income || 50000));
   const [loanAmount, setLoanAmount] = useState(product?.type === "loan" ? "500000" : "0");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [submittedRef, setSubmittedRef] = useState("");
-  const [subId, setSubId] = useState("");
-  const [redirectUrl, setRedirectUrl] = useState("");
 
   if (!product) return null;
 
@@ -69,6 +69,10 @@ export function ApplyModal({
       setError("Please enter a valid PAN number in AAAAA0000A format (e.g. ABCDE1234F).");
       return;
     }
+    if (!acceptedTerms) {
+      setError("Please accept the Terms & Conditions to proceed.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -94,13 +98,11 @@ export function ApplyModal({
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Unable to submit application.");
+      } else if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+        return;
       } else {
         setSubmittedRef(data.lead.reference_id);
-        setSubId(data.sub_id || "");
-        if (data.redirect_url) {
-          setRedirectUrl(data.redirect_url);
-          window.open(data.redirect_url, "_blank", "noopener,noreferrer");
-        }
       }
     } catch {
       setError("Network error. Please try again.");
@@ -140,22 +142,10 @@ export function ApplyModal({
               <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
                 <p className="text-xs text-slate-500">Application Reference ID</p>
                 <p className="text-lg font-mono font-bold text-[#0B5FFF]">{submittedRef}</p>
-                {subId && (
-                  <p className="text-[11px] font-mono text-slate-500">Tracking Sub ID: {subId}</p>
-                )}
               </div>
-              {redirectUrl && (
-                <button
-                  type="button"
-                  onClick={() => window.open(redirectUrl, "_blank", "noopener,noreferrer")}
-                  className="mt-4 w-full bg-[#00A86B] hover:bg-emerald-600 text-white font-semibold py-2.5 rounded-xl transition inline-flex items-center justify-center gap-2 text-sm cursor-pointer"
-                >
-                  Continue to Partner Offer <ExternalLink className="w-4 h-4" />
-                </button>
-              )}
               <button
                 onClick={onClose}
-                className="mt-3 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
+                className="mt-4 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
                 Done
               </button>
@@ -249,6 +239,39 @@ export function ApplyModal({
                       onChange={(e) => setLoanAmount(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                     />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 accent-[#0B5FFF] shrink-0"
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <button
+                      type="button"
+                      onClick={() => setShowTerms(!showTerms)}
+                      className="text-[#0B5FFF] font-semibold underline cursor-pointer"
+                    >
+                      Terms &amp; Conditions
+                    </button>{" "}
+                    and authorize Credit Finance to share my details with the partner bank/insurer and redirect me to complete my application.
+                  </span>
+                </label>
+
+                {showTerms && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 space-y-1 max-h-32 overflow-y-auto">
+                    <p className="font-bold text-slate-800">Terms &amp; Conditions</p>
+                    <p>1. You confirm that the Name, Mobile, Email, and PAN details provided are accurate and belong to you.</p>
+                    <p>2. You authorize Credit Finance and its partnered banks, NBFCs, or insurers to process your application and contact you via call, SMS, WhatsApp, or email.</p>
+                    <p>3. Final approval, credit limit, interest rate, and policy terms are at the sole discretion of the respective partner institution.</p>
+                    <p>4. Upon submission, you will be redirected to the partner offer page with a unique tracking ID.</p>
                   </div>
                 )}
               </div>
