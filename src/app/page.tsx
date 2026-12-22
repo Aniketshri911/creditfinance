@@ -150,6 +150,35 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-4 space-y-6">
+          <div className="bg-gradient-to-br from-[#F4F8FF] to-[#ECFDF5] rounded-3xl p-7 sm:p-9 border border-blue-100">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B5FFF]">
+              About {settings.brand_name}
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 mt-2">
+              Making Credit, Loans, Savings &amp; Insurance Simple, Transparent &amp; Spam-Free
+            </h2>
+            <p className="text-slate-600 mt-3 max-w-3xl text-sm sm:text-base leading-relaxed">
+              {settings.brand_name} empowers millions of Indians to understand their CIBIL credit health first and then unlock pre-approved Credit Cards, Personal &amp; Business Loans, Digital Saving Accounts, Mutual Funds &amp; Demat Accounts, and Term/Health Insurance from {partners.length}+ trusted banks and insurers.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { icon: Users, title: settings.trust_users_count, desc: "Customers served across India" },
+              { icon: Award, title: settings.trust_partners_count, desc: "Banking & Insurance partners" },
+              { icon: ShieldCheck, title: "100% Soft Enquiry", desc: "Checking CIBIL never hurts your score" },
+              { icon: Lock, title: "256-Bit SSL", desc: "Bank-grade encryption & zero data selling" },
+            ].map((item, idx) => (
+              <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5">
+                <item.icon className="w-7 h-7 text-[#0B5FFF] mb-2.5" />
+                <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
+                <p className="text-xs text-slate-500 mt-1">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 lg:py-10">
           <div className="flex items-end justify-between mb-6">
             <div>
@@ -260,35 +289,6 @@ export default function HomePage() {
                 Check Score Safely
               </NavButton>
             </div>
-          </div>
-        </section>
-
-        <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 space-y-8">
-          <div className="bg-gradient-to-br from-[#F4F8FF] to-[#ECFDF5] rounded-3xl p-8 sm:p-10 border border-blue-100">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0B5FFF]">
-              About {settings.brand_name}
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 mt-2">
-              Making Credit, Loans, Savings &amp; Insurance Simple, Transparent &amp; Spam-Free
-            </h2>
-            <p className="text-slate-600 mt-3 max-w-3xl text-sm sm:text-base leading-relaxed">
-              {settings.brand_name} empowers millions of Indians to understand their CIBIL credit health first and then unlock pre-approved Credit Cards, Personal &amp; Business Loans, Digital Saving Accounts, Mutual Funds &amp; Demat Accounts, and Term/Health Insurance from {partners.length}+ trusted banks and insurers.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { icon: Users, title: settings.trust_users_count, desc: "Customers served across India" },
-              { icon: Award, title: settings.trust_partners_count, desc: "Banking & Insurance partners" },
-              { icon: ShieldCheck, title: "100% Soft Enquiry", desc: "Checking CIBIL never hurts your score" },
-              { icon: Lock, title: "256-Bit SSL", desc: "Bank-grade encryption & zero data selling" },
-            ].map((item, idx) => (
-              <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5">
-                <item.icon className="w-7 h-7 text-[#0B5FFF] mb-2.5" />
-                <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
-                <p className="text-xs text-slate-500 mt-1">{item.desc}</p>
-              </div>
-            ))}
           </div>
         </section>
 
