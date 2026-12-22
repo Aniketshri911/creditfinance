@@ -259,9 +259,11 @@ export function AdminDashboardClient({
       <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
         <div className="p-5 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#0B5FFF] text-white flex items-center justify-center font-extrabold">
-              CF
-            </div>
+            <img
+              src="/cf-logo.png"
+              alt="Credit Finance"
+              className="h-9 w-auto object-contain bg-white rounded-lg p-1"
+            />
             <div>
               <p className="font-extrabold text-white text-sm">Credit Finance CMS</p>
               <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{adminEmail}</p>

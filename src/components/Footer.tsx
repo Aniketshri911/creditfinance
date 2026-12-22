@@ -9,9 +9,11 @@ export function Footer({ settings }: { settings: SiteSettings }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#0B5FFF] flex items-center justify-center text-white font-extrabold text-lg">
-                CF
-              </div>
+              <img
+                src="/cf-logo.png"
+                alt={settings.brand_name || "Credit Finance"}
+                className="h-9 w-auto object-contain bg-white rounded-lg p-1"
+              />
               <div>
                 <span className="text-xl font-extrabold text-white">
                   {settings.brand_name || "Credit Finance"}

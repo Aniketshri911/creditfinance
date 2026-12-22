@@ -20,6 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${settings.brand_name || "Credit Finance"} — Free CIBIL Score, Credit Cards, Loans & Insurance`,
     description: settings.tagline || "India's Trusted Credit, Loan & Insurance Marketplace",
+    icons: {
+      icon: "/cf-logo.png",
+      shortcut: "/cf-logo.png",
+      apple: "/cf-logo.png",
+    },
   };
 }
 

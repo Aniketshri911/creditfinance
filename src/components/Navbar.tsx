@@ -114,9 +114,11 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <NavButton href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B5FFF] to-[#1D4ED8] flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
-            CF
-          </div>
+          <img
+            src="/cf-logo.png"
+            alt={settings.brand_name || "Credit Finance"}
+            className="h-9 w-auto object-contain"
+          />
           <div>
             <span className="text-xl font-extrabold tracking-tight text-slate-900">
               {settings.brand_name || "Credit Finance"}

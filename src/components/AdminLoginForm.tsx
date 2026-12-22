@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 import { NavButton } from "./NavButton";
 
 export function AdminLoginForm() {
@@ -40,9 +40,11 @@ export function AdminLoginForm() {
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#0B5FFF] text-white flex items-center justify-center">
-              <Lock className="w-5 h-5" />
-            </div>
+            <img
+              src="/cf-logo.png"
+              alt="Credit Finance"
+              className="h-10 w-auto object-contain"
+            />
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">Admin CMS Portal</h1>
               <p className="text-xs text-slate-500">Credit Finance Control Center</p>
