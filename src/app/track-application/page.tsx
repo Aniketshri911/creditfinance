@@ -58,7 +58,7 @@ export default function TrackApplicationPage() {
             Track Your Application
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Enter your Application Reference ID (e.g. <span className="font-mono font-semibold">CF-LD-5001</span>) or 10-digit mobile number.
+            Enter your Application Reference ID (e.g. <span className="font-mono font-semibold">CF-55</span>) or 10-digit mobile number.
           </p>
 
           <form onSubmit={handleSearch} className="mt-6 flex gap-3">
@@ -66,7 +66,7 @@ export default function TrackApplicationPage() {
               required
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="CF-LD-5001 or 9811223344"
+              placeholder="CF-55 or 9811223344"
               className="flex-1 px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
             />
             <button

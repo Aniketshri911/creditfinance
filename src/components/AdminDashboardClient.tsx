@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Edit3,
   X,
+  Gauge,
 } from "lucide-react";
 import type {
   CibilCheckRecord,
@@ -32,7 +33,7 @@ import type {
   TestimonialItem,
 } from "@/lib/queries";
 
-type TabKey = "overview" | "crm" | "products" | "services" | "settings" | "content";
+type TabKey = "overview" | "leads" | "cibil" | "products" | "services" | "settings" | "content";
 
 export function AdminDashboardClient({
   adminEmail,
@@ -58,7 +59,6 @@ export function AdminDashboardClient({
 
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [cibilChecks, setCibilChecks] = useState<CibilCheckRecord[]>([]);
-  const [crmSubTab, setCrmSubTab] = useState<"leads" | "cibil">("leads");
 
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [productFilter, setProductFilter] = useState<string>("all");
@@ -179,6 +179,34 @@ export function AdminDashboardClient({
     a.click();
   }
 
+  function exportCibilCsv() {
+    const headers = ["Ref / Sub ID", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income", "Score", "Band", "Utilization %", "Payment History %", "Credit Age (Yrs)", "Active Accounts", "Created"];
+    const rows = cibilChecks.map((c) => [
+      c.reference_id,
+      c.full_name,
+      c.mobile,
+      c.email,
+      c.pan,
+      c.dob,
+      c.employment_type,
+      c.monthly_income,
+      c.score,
+      c.score_band,
+      c.utilization_pct,
+      c.payment_history_pct,
+      c.credit_age_years,
+      c.active_accounts,
+      c.created_at,
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `credit-finance-cibil-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  }
+
   async function saveProduct(e: React.FormEvent) {
     e.preventDefault();
     if (!editingProduct) return;
@@ -274,7 +302,8 @@ export function AdminDashboardClient({
         <nav className="flex-1 p-3 space-y-1 text-sm">
           {[
             { key: "overview", label: "Dashboard Overview", icon: LayoutDashboard },
-            { key: "crm", label: "CIBIL & Leads CRM", icon: Users },
+            { key: "leads", label: "Product Leads", icon: Users },
+            { key: "cibil", label: "CIBIL Leads", icon: Gauge },
             { key: "products", label: "Cards, Loans & Insurance", icon: CreditCard },
             { key: "services", label: "Homepage Services", icon: Layers },
             { key: "settings", label: "Site & Hero CMS", icon: Settings },
@@ -348,7 +377,7 @@ export function AdminDashboardClient({
                   <div className="bg-white rounded-2xl border border-slate-200 p-5">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="font-bold text-slate-900 text-sm">Recent CIBIL Score Checks</h2>
-                      <button onClick={() => { setTab("crm"); setCrmSubTab("cibil"); }} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
+                      <button onClick={() => setTab("cibil")} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
                         View All
                       </button>
                     </div>
@@ -370,7 +399,7 @@ export function AdminDashboardClient({
                   <div className="bg-white rounded-2xl border border-slate-200 p-5">
                     <div className="flex items-center justify-between mb-4">
                       <h2 className="font-bold text-slate-900 text-sm">Recent Applications / Leads</h2>
-                      <button onClick={() => { setTab("crm"); setCrmSubTab("leads"); }} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
+                      <button onClick={() => setTab("leads")} className="text-xs font-bold text-[#0B5FFF] cursor-pointer">
                         Manage Leads
                       </button>
                     </div>
@@ -392,125 +421,147 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {tab === "crm" && (
+            {tab === "leads" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setCrmSubTab("leads")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                        crmSubTab === "leads" ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-700 border border-slate-200"
-                      }`}
-                    >
-                      Product Leads ({leads.length})
-                    </button>
-                    <button
-                      onClick={() => setCrmSubTab("cibil")}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-                        crmSubTab === "cibil" ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-700 border border-slate-200"
-                      }`}
-                    >
-                      CIBIL Checks ({cibilChecks.length})
-                    </button>
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-slate-900">Product Leads ({leads.length})</h1>
+                    <p className="text-xs text-slate-500">All offer applications with full customer details &amp; tracking Sub ID</p>
                   </div>
-
-                  {crmSubTab === "leads" && (
-                    <button
-                      onClick={exportLeadsCsv}
-                      className="inline-flex items-center gap-1.5 bg-[#00A86B] text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Export CSV
-                    </button>
-                  )}
+                  <button
+                    onClick={exportLeadsCsv}
+                    className="inline-flex items-center gap-1.5 bg-[#00A86B] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export CSV
+                  </button>
                 </div>
 
-                {crmSubTab === "leads" ? (
-                  <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                        <tr>
-                          <th className="p-3.5">Ref ID</th>
-                          <th className="p-3.5">Customer</th>
-                          <th className="p-3.5">Product</th>
-                          <th className="p-3.5">CIBIL</th>
-                          <th className="p-3.5">Status</th>
-                          <th className="p-3.5">Action</th>
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                  <table className="w-full text-left text-xs whitespace-nowrap">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <tr>
+                        <th className="p-3.5">Ref / Sub ID</th>
+                        <th className="p-3.5">Name</th>
+                        <th className="p-3.5">Mobile</th>
+                        <th className="p-3.5">Email</th>
+                        <th className="p-3.5">PAN</th>
+                        <th className="p-3.5">City</th>
+                        <th className="p-3.5">Product</th>
+                        <th className="p-3.5">Type</th>
+                        <th className="p-3.5">CIBIL</th>
+                        <th className="p-3.5">Income</th>
+                        <th className="p-3.5">Loan Amt</th>
+                        <th className="p-3.5">Status</th>
+                        <th className="p-3.5">Notes</th>
+                        <th className="p-3.5">Date</th>
+                        <th className="p-3.5">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {leads.map((l) => (
+                        <tr key={l.id}>
+                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.sub_id || l.reference_id}</td>
+                          <td className="p-3.5 font-bold text-slate-900">{l.full_name}</td>
+                          <td className="p-3.5">{l.mobile}</td>
+                          <td className="p-3.5 text-slate-600">{l.email || "—"}</td>
+                          <td className="p-3.5 font-mono">{l.pan || "—"}</td>
+                          <td className="p-3.5">{l.city || "—"}</td>
+                          <td className="p-3.5 font-semibold text-slate-800">{l.product_name}</td>
+                          <td className="p-3.5 uppercase text-slate-500">{l.product_type}</td>
+                          <td className="p-3.5 font-bold">{l.cibil_score || "—"}</td>
+                          <td className="p-3.5">₹{(l.monthly_income || 0).toLocaleString("en-IN")}</td>
+                          <td className="p-3.5">{l.loan_amount ? `₹${l.loan_amount.toLocaleString("en-IN")}` : "—"}</td>
+                          <td className="p-3.5">
+                            <select
+                              value={l.status}
+                              onChange={(e) => updateLeadStatus(l.id, e.target.value, l.notes)}
+                              className="border border-slate-200 rounded-lg px-2 py-1 font-semibold bg-white"
+                            >
+                              <option value="New">New</option>
+                              <option value="Contacted">Contacted</option>
+                              <option value="Docs Pending">Docs Pending</option>
+                              <option value="Approved">Approved</option>
+                              <option value="Rejected">Rejected</option>
+                            </select>
+                          </td>
+                          <td className="p-3.5 text-slate-500 max-w-[180px] truncate">{l.notes || "—"}</td>
+                          <td className="p-3.5 text-slate-400">{new Date(l.created_at).toLocaleDateString("en-IN")}</td>
+                          <td className="p-3.5">
+                            <button onClick={() => deleteLead(l.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {leads.map((l) => (
-                          <tr key={l.id}>
-                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">
-                              {l.reference_id}
-                              {l.sub_id && <span className="block text-[10px] text-emerald-700">{l.sub_id}</span>}
-                            </td>
-                            <td className="p-3.5">
-                              <p className="font-bold text-slate-900">{l.full_name}</p>
-                              <p className="text-slate-400">{l.mobile} {l.pan ? `• ${l.pan}` : ""}</p>
-                            </td>
-                            <td className="p-3.5">
-                              <p className="font-semibold text-slate-800">{l.product_name}</p>
-                              <p className="text-slate-400 uppercase">{l.product_type}</p>
-                            </td>
-                            <td className="p-3.5 font-bold">{l.cibil_score || "—"}</td>
-                            <td className="p-3.5">
-                              <select
-                                value={l.status}
-                                onChange={(e) => updateLeadStatus(l.id, e.target.value, l.notes)}
-                                className="border border-slate-200 rounded-lg px-2 py-1 font-semibold bg-white"
-                              >
-                                <option value="New">New</option>
-                                <option value="Contacted">Contacted</option>
-                                <option value="Docs Pending">Docs Pending</option>
-                                <option value="Approved">Approved</option>
-                                <option value="Rejected">Rejected</option>
-                              </select>
-                            </td>
-                            <td className="p-3.5">
-                              <button onClick={() => deleteLead(l.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {tab === "cibil" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-slate-900">CIBIL Leads ({cibilChecks.length})</h1>
+                    <p className="text-xs text-slate-500">All users who checked their CIBIL score with full credit profile details</p>
                   </div>
-                ) : (
-                  <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
-                        <tr>
-                          <th className="p-3.5">Ref ID</th>
-                          <th className="p-3.5">Customer</th>
-                          <th className="p-3.5">PAN</th>
-                          <th className="p-3.5">Income</th>
-                          <th className="p-3.5">Score</th>
-                          <th className="p-3.5">Band</th>
+                  <button
+                    onClick={exportCibilCsv}
+                    className="inline-flex items-center gap-1.5 bg-[#00A86B] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export CSV
+                  </button>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                  <table className="w-full text-left text-xs whitespace-nowrap">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <tr>
+                        <th className="p-3.5">Ref / Sub ID</th>
+                        <th className="p-3.5">Name</th>
+                        <th className="p-3.5">Mobile</th>
+                        <th className="p-3.5">Email</th>
+                        <th className="p-3.5">PAN</th>
+                        <th className="p-3.5">DOB</th>
+                        <th className="p-3.5">Employment</th>
+                        <th className="p-3.5">Income</th>
+                        <th className="p-3.5">Score</th>
+                        <th className="p-3.5">Band</th>
+                        <th className="p-3.5">Utilization</th>
+                        <th className="p-3.5">On-Time Pay</th>
+                        <th className="p-3.5">Credit Age</th>
+                        <th className="p-3.5">Accounts</th>
+                        <th className="p-3.5">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {cibilChecks.map((c) => (
+                        <tr key={c.id}>
+                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id}</td>
+                          <td className="p-3.5 font-bold text-slate-900">{c.full_name}</td>
+                          <td className="p-3.5">{c.mobile}</td>
+                          <td className="p-3.5 text-slate-600">{c.email || "—"}</td>
+                          <td className="p-3.5 font-mono">{c.pan}</td>
+                          <td className="p-3.5">{c.dob || "—"}</td>
+                          <td className="p-3.5">{c.employment_type}</td>
+                          <td className="p-3.5">₹{c.monthly_income.toLocaleString("en-IN")}</td>
+                          <td className="p-3.5 font-extrabold text-slate-900">{c.score}</td>
+                          <td className="p-3.5">
+                            <span className="bg-emerald-50 text-[#00A86B] font-bold px-2.5 py-0.5 rounded-full">
+                              {c.score_band}
+                            </span>
+                          </td>
+                          <td className="p-3.5">{c.utilization_pct}%</td>
+                          <td className="p-3.5">{c.payment_history_pct}%</td>
+                          <td className="p-3.5">{c.credit_age_years} Yrs</td>
+                          <td className="p-3.5">{c.active_accounts}</td>
+                          <td className="p-3.5 text-slate-400">{new Date(c.created_at).toLocaleDateString("en-IN")}</td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {cibilChecks.map((c) => (
-                          <tr key={c.id}>
-                            <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id}</td>
-                            <td className="p-3.5">
-                              <p className="font-bold text-slate-900">{c.full_name}</p>
-                              <p className="text-slate-400">{c.mobile}</p>
-                            </td>
-                            <td className="p-3.5 font-mono">{c.pan}</td>
-                            <td className="p-3.5">₹{c.monthly_income.toLocaleString("en-IN")}</td>
-                            <td className="p-3.5 font-extrabold text-slate-900">{c.score}</td>
-                            <td className="p-3.5">
-                              <span className="bg-emerald-50 text-[#00A86B] font-bold px-2.5 py-0.5 rounded-full">
-                                {c.score_band}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 

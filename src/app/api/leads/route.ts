@@ -1,25 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, getNextCfId } from "@/lib/db";
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function getNextSubId(): string {
-  const db = getDb();
-  db.exec("BEGIN IMMEDIATE;");
-  try {
-    db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('sub_id_counter', 54)").run();
-    db.prepare("UPDATE counters SET value = value + 1 WHERE key = 'sub_id_counter'").run();
-    const row = db.prepare("SELECT value FROM counters WHERE key = 'sub_id_counter'").get() as {
-      value: number;
-    };
-    db.exec("COMMIT;");
-    return `CF${row.value}`;
-  } catch (e) {
-    db.exec("ROLLBACK;");
-    throw e;
-  }
-}
 
 function buildTrackingRedirect(rawUrl: string, subId: string): string {
   const trimmed = rawUrl.trim();
@@ -81,8 +64,8 @@ export async function POST(req: NextRequest) {
     }
 
     const db = getDb();
-    const sub_id = getNextSubId();
-    const reference_id = `CF-LD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const sub_id = getNextCfId();
+    const reference_id = sub_id;
     const created_at = new Date().toISOString();
 
     let redirect_url = "";

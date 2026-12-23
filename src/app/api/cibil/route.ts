@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, getNextCfId } from "@/lib/db";
 import { getMatchedOffersForScore } from "@/lib/queries";
 
 function computeRealisticScore(pan: string, income: number, employment: string): {
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     const metrics = computeRealisticScore(pan, monthly_income, employment_type);
-    const reference_id = `CF-CIB-${Math.floor(100000 + Math.random() * 900000)}`;
+    const reference_id = getNextCfId();
     const created_at = new Date().toISOString();
 
     const db = getDb();

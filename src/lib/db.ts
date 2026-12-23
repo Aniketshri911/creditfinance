@@ -30,6 +30,23 @@ export function getDb(): DatabaseSync {
   return globalThis.__creditFinanceDb;
 }
 
+export function getNextCfId(): string {
+  const db = getDb();
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('sub_id_counter', 54)").run();
+    db.prepare("UPDATE counters SET value = value + 1 WHERE key = 'sub_id_counter'").run();
+    const row = db.prepare("SELECT value FROM counters WHERE key = 'sub_id_counter'").get() as {
+      value: number;
+    };
+    db.exec("COMMIT;");
+    return `CF-${row.value}`;
+  } catch (e) {
+    db.exec("ROLLBACK;");
+    throw e;
+  }
+}
+
 function initSchema(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS site_settings (
@@ -432,23 +449,6 @@ function seedDatabase(db: DatabaseSync) {
         0,
         5,
       ],
-      [
-        "loan",
-        "kotak-new-car-loan",
-        "Kotak Prime Car Loan",
-        "Kotak Mahindra Prime",
-        "Car Loan",
-        "90% On-Road",
-        "8.85% - 11.25% p.a.",
-        "Up to ₹1 Crore",
-        "12 to 84 Months",
-        675,
-        4.7,
-        JSON.stringify(["Up to 90% on-road price funding", "Quick sanction for salaried & self-employed", "Attractive used-car refinance options"]),
-        "Drive home your dream car with fast sanction and low down-payment.",
-        0,
-        6,
-      ],
 
       [
         "insurance",
@@ -848,21 +848,27 @@ function seedDatabase(db: DatabaseSync) {
     db.prepare(
       `INSERT INTO cibil_checks (reference_id, full_name, mobile, email, pan, dob, employment_type, monthly_income, score, score_band, utilization_pct, payment_history_pct, credit_age_years, active_accounts, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run("CF-CIB-1001", "Rahul Mehta", "9811223344", "rahul.m@example.com", "ABCDE1234F", "1994-05-12", "Salaried", 85000, 778, "Excellent", 18, 100, 5.4, 4, now);
+    ).run("CF-51", "Rahul Mehta", "9811223344", "rahul.m@example.com", "ABCDE1234F", "1994-05-12", "Salaried", 85000, 778, "Excellent", 18, 100, 5.4, 4, now);
 
     db.prepare(
       `INSERT INTO cibil_checks (reference_id, full_name, mobile, email, pan, dob, employment_type, monthly_income, score, score_band, utilization_pct, payment_history_pct, credit_age_years, active_accounts, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run("CF-CIB-1002", "Ananya Singh", "9876501234", "ananya.s@example.com", "FGHIJ5678K", "1996-11-20", "Self-Employed", 60000, 712, "Good", 34, 96, 3.2, 3, now);
+    ).run("CF-52", "Ananya Singh", "9876501234", "ananya.s@example.com", "FGHIJ5678K", "1996-11-20", "Self-Employed", 60000, 712, "Good", 34, 96, 3.2, 3, now);
 
     db.prepare(
-      `INSERT INTO leads (reference_id, cibil_check_id, full_name, mobile, email, city, product_type, product_id, product_name, cibil_score, monthly_income, loan_amount, status, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run("CF-LD-5001", 1, "Rahul Mehta", "9811223344", "rahul.m@example.com", "Gurugram", "credit_card", 1, "HDFC Millennia Credit Card", 778, 85000, 0, "Approved", "Pre-approved via CIBIL funnel", now);
+      `INSERT INTO leads (reference_id, cibil_check_id, full_name, mobile, email, pan, city, product_type, product_id, product_name, cibil_score, monthly_income, loan_amount, sub_id, status, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run("CF-53", 1, "Rahul Mehta", "9811223344", "rahul.m@example.com", "ABCDE1234F", "Gurugram", "credit_card", 1, "HDFC Millennia Credit Card", 778, 85000, 0, "CF-53", "Approved", "Pre-approved via CIBIL funnel", now);
 
     db.prepare(
-      `INSERT INTO leads (reference_id, cibil_check_id, full_name, mobile, email, city, product_type, product_id, product_name, cibil_score, monthly_income, loan_amount, status, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run("CF-LD-5002", 2, "Ananya Singh", "9876501234", "ananya.s@example.com", "Mumbai", "loan", 7, "HDFC Express Personal Loan", 712, 60000, 500000, "Contacted", "Requested 5L for 36 months", now);
+      `INSERT INTO leads (reference_id, cibil_check_id, full_name, mobile, email, pan, city, product_type, product_id, product_name, cibil_score, monthly_income, loan_amount, sub_id, status, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run("CF-54", 2, "Ananya Singh", "9876501234", "ananya.s@example.com", "FGHIJ5678K", "Mumbai", "loan", 7, "HDFC Express Personal Loan", 712, 60000, 500000, "CF-54", "Contacted", "Requested 5L for 36 months", now);
   }
+
+  db.prepare("DELETE FROM products WHERE slug = 'kotak-new-car-loan' OR category = 'Car Loan'").run();
+  db.prepare("UPDATE cibil_checks SET reference_id = 'CF-51' WHERE reference_id = 'CF-CIB-1001'").run();
+  db.prepare("UPDATE cibil_checks SET reference_id = 'CF-52' WHERE reference_id = 'CF-CIB-1002'").run();
+  db.prepare("UPDATE leads SET reference_id = 'CF-53', sub_id = 'CF-53' WHERE reference_id = 'CF-LD-5001'").run();
+  db.prepare("UPDATE leads SET reference_id = 'CF-54', sub_id = 'CF-54' WHERE reference_id = 'CF-LD-5002'").run();
 }
