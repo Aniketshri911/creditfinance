@@ -342,12 +342,12 @@ export function AdminDashboardClient({
 
   function exportLeadsCsv() {
     const headers = [
-      "Lead ID", "Name", "Mobile", "Email", "PAN", "City", "Product Type", "Product",
+      "Sr No.", "Name", "Mobile", "Email", "PAN", "City", "Product Type", "Product",
       "CIBIL", "Income", "Loan Amount", "Source", "Medium", "Campaign", "Content",
       "Aff ID", "Sub Aff ID", "TID", "IP Address", "Status", "Date & Time",
     ];
-    const rows = leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l) => [
-      l.sub_id || l.reference_id,
+    const rows = leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l, idx) => [
+      idx + 1,
       l.full_name,
       l.mobile,
       l.email,
@@ -380,12 +380,12 @@ export function AdminDashboardClient({
 
   function exportCibilCsv() {
     const headers = [
-      "Lead ID", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income",
+      "Sr No.", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income",
       "Score", "Band", "Utilization %", "Payment History %", "Credit Age (Yrs)", "Active Accounts",
       "Source", "Medium", "Campaign", "Content", "Aff ID", "Sub Aff ID", "TID", "IP Address", "Date & Time",
     ];
-    const rows = cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c) => [
-      c.reference_id,
+    const rows = cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c, idx) => [
+      idx + 1,
       c.full_name,
       c.mobile,
       c.email,
@@ -632,7 +632,7 @@ export function AdminDashboardClient({
                         <div key={l.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
                           <div>
                             <p className="font-bold text-slate-900">{l.full_name} — {l.product_name}</p>
-                            <p className="text-slate-400">{l.reference_id} • {l.mobile}</p>
+                            <p className="text-slate-400">{l.mobile}</p>
                           </div>
                           <span className="font-bold bg-blue-50 text-[#0B5FFF] px-2.5 py-1 rounded-full">
                             {l.status}
@@ -719,7 +719,7 @@ export function AdminDashboardClient({
                   <table className="w-full text-left text-xs whitespace-nowrap">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
-                        <th className="p-3.5">Lead ID</th>
+                        <th className="p-3.5">Sr No.</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -742,9 +742,9 @@ export function AdminDashboardClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l) => (
+                      {leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l, idx) => (
                         <tr key={l.id}>
-                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.sub_id || l.reference_id}</td>
+                          <td className="p-3.5 font-mono font-bold text-slate-700">{idx + 1}</td>
                           <td className="p-3.5 font-bold text-slate-900">{l.full_name}</td>
                           <td className="p-3.5">{l.mobile}</td>
                           <td className="p-3.5 text-slate-600">{l.email || "—"}</td>
@@ -864,7 +864,7 @@ export function AdminDashboardClient({
                   <table className="w-full text-left text-xs whitespace-nowrap">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
-                        <th className="p-3.5">Lead ID</th>
+                        <th className="p-3.5">Sr No.</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -882,9 +882,9 @@ export function AdminDashboardClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c) => (
+                      {cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c, idx) => (
                         <tr key={c.id}>
-                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id}</td>
+                          <td className="p-3.5 font-mono font-bold text-slate-700">{idx + 1}</td>
                           <td className="p-3.5 font-bold text-slate-900">{c.full_name}</td>
                           <td className="p-3.5">{c.mobile}</td>
                           <td className="p-3.5 text-slate-600">{c.email || "—"}</td>
