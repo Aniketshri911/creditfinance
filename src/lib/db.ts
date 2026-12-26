@@ -30,17 +30,31 @@ export function getDb(): DatabaseSync {
   return globalThis.__creditFinanceDb;
 }
 
-export function getNextCfId(): string {
+export function getNextCfId(attribution?: {
+  aff_id?: string;
+  sub_aff_id?: string;
+  tid?: string;
+}): string {
   const db = getDb();
   db.exec("BEGIN IMMEDIATE;");
   try {
-    db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('sub_id_counter', 54)").run();
-    db.prepare("UPDATE counters SET value = value + 1 WHERE key = 'sub_id_counter'").run();
-    const row = db.prepare("SELECT value FROM counters WHERE key = 'sub_id_counter'").get() as {
+    db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('cf550_counter', -1)").run();
+    db.prepare("UPDATE counters SET value = value + 1 WHERE key = 'cf550_counter'").run();
+    const row = db.prepare("SELECT value FROM counters WHERE key = 'cf550_counter'").get() as {
       value: number;
     };
+    const prefixRow = db
+      .prepare("SELECT value FROM site_settings WHERE key = 'lead_id_prefix' LIMIT 1")
+      .get() as { value: string } | undefined;
     db.exec("COMMIT;");
-    return `CF-${row.value}`;
+
+    const prefix = (prefixRow?.value || "CF55").trim() || "CF55";
+    const baseId = `${prefix}${row.value}`;
+    const parts = [baseId];
+    if (attribution?.aff_id) parts.push(attribution.aff_id.trim());
+    if (attribution?.sub_aff_id) parts.push(attribution.sub_aff_id.trim());
+    if (attribution?.tid) parts.push(attribution.tid.trim());
+    return parts.join("_");
   } catch (e) {
     db.exec("ROLLBACK;");
     throw e;
@@ -83,6 +97,7 @@ function initSchema(db: DatabaseSync) {
       features TEXT NOT NULL DEFAULT '[]',
       description TEXT NOT NULL DEFAULT '',
       tracking_url TEXT NOT NULL DEFAULT '',
+      pass_lead_id INTEGER NOT NULL DEFAULT 1,
       is_featured INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0
@@ -133,6 +148,14 @@ function initSchema(db: DatabaseSync) {
       payment_history_pct INTEGER NOT NULL,
       credit_age_years REAL NOT NULL,
       active_accounts INTEGER NOT NULL,
+      utm_source TEXT DEFAULT 'Organic',
+      utm_medium TEXT DEFAULT '',
+      utm_campaign TEXT DEFAULT '',
+      utm_content TEXT DEFAULT '',
+      aff_id TEXT DEFAULT '',
+      sub_aff_id TEXT DEFAULT '',
+      tid TEXT DEFAULT '',
+      ip_address TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -152,6 +175,14 @@ function initSchema(db: DatabaseSync) {
       monthly_income INTEGER DEFAULT 0,
       loan_amount INTEGER DEFAULT 0,
       sub_id TEXT DEFAULT '',
+      utm_source TEXT DEFAULT 'Organic',
+      utm_medium TEXT DEFAULT '',
+      utm_campaign TEXT DEFAULT '',
+      utm_content TEXT DEFAULT '',
+      aff_id TEXT DEFAULT '',
+      sub_aff_id TEXT DEFAULT '',
+      tid TEXT DEFAULT '',
+      ip_address TEXT DEFAULT '',
       status TEXT NOT NULL DEFAULT 'New',
       notes TEXT DEFAULT '',
       created_at TEXT NOT NULL
@@ -175,14 +206,24 @@ function initSchema(db: DatabaseSync) {
   if (!prodCols.some((c) => c.name === "tracking_url")) {
     db.exec("ALTER TABLE products ADD COLUMN tracking_url TEXT NOT NULL DEFAULT '';");
   }
+  if (!prodCols.some((c) => c.name === "pass_lead_id")) {
+    db.exec("ALTER TABLE products ADD COLUMN pass_lead_id INTEGER NOT NULL DEFAULT 1;");
+  }
   const leadCols = db.prepare("PRAGMA table_info(leads)").all() as { name: string }[];
-  if (!leadCols.some((c) => c.name === "pan")) {
-    db.exec("ALTER TABLE leads ADD COLUMN pan TEXT DEFAULT '';");
+  for (const col of ["pan", "sub_id", "ip_address", "utm_source", "utm_medium", "utm_campaign", "utm_content", "aff_id", "sub_aff_id", "tid"]) {
+    if (!leadCols.some((c) => c.name === col)) {
+      const def = col === "utm_source" ? "'Organic'" : "''";
+      db.exec(`ALTER TABLE leads ADD COLUMN ${col} TEXT DEFAULT ${def};`);
+    }
   }
-  if (!leadCols.some((c) => c.name === "sub_id")) {
-    db.exec("ALTER TABLE leads ADD COLUMN sub_id TEXT DEFAULT '';");
+  const cibCols = db.prepare("PRAGMA table_info(cibil_checks)").all() as { name: string }[];
+  for (const col of ["ip_address", "utm_source", "utm_medium", "utm_campaign", "utm_content", "aff_id", "sub_aff_id", "tid"]) {
+    if (!cibCols.some((c) => c.name === col)) {
+      const def = col === "utm_source" ? "'Organic'" : "''";
+      db.exec(`ALTER TABLE cibil_checks ADD COLUMN ${col} TEXT DEFAULT ${def};`);
+    }
   }
-  db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('sub_id_counter', 54)").run();
+  db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('cf550_counter', -1)").run();
 }
 
 function seedDatabase(db: DatabaseSync) {
@@ -210,6 +251,16 @@ function seedDatabase(db: DatabaseSync) {
       trust_rating: "4.8 / 5",
       footer_disclaimer:
         "Credit Finance is an independent digital financial marketplace. Checking your CIBIL score on our platform is a soft enquiry and does not affect your credit score.",
+      content_credit_card:
+        "A Credit Card is a revolving line of credit issued by banks that lets you make cashless purchases, earn reward points or cashback, and build a strong CIBIL score when bills are paid on time. Compare joining fees, reward rates, airport lounge access, and lifetime-free offers before applying.",
+      content_loan:
+        "Loans provide quick access to funds for personal needs, home purchase, business expansion, education, or vehicle purchase. Comparing interest rates, processing fees, and repayment tenures across multiple banks helps you choose the lowest EMI option suited to your CIBIL profile.",
+      content_insurance:
+        "Insurance protects you and your family against unexpected medical emergencies, life uncertainties, travel disruptions, and vehicle or home damage. Comparing term life, health, and motor plans ensures comprehensive coverage at the most competitive premium.",
+      content_saving_account:
+        "Digital Bank Accounts (Saving & Current) let you manage daily transactions, earn high interest on idle balances, and access instant UPI, NEFT, and debit card services with minimal or zero balance requirements.",
+      content_investment:
+        "Investments like Mutual Funds, Demat Accounts, and Fixed Deposits help grow your wealth systematically over time. Start zero-commission SIPs, invest in equities and IPOs, or lock in guaranteed returns with high-rated FDs.",
     };
 
     const insertSetting = db.prepare("INSERT INTO site_settings (key, value) VALUES (?, ?)");
@@ -220,7 +271,26 @@ function seedDatabase(db: DatabaseSync) {
     db.prepare("UPDATE site_settings SET value = '+91-8763145320' WHERE key IN ('phone', 'whatsapp') AND value IN ('+91 1800-120-4590', '+91 98765-43210')").run();
     db.prepare("UPDATE site_settings SET value = 'info@creditfinance.in' WHERE key = 'email' AND value = 'support@creditfinance.in'").run();
     db.prepare("UPDATE site_settings SET value = 'Plot No. 5, Second Floor, Industrial Area, Tilak Nagar, New Delhi, 110018' WHERE key = 'address' AND value LIKE 'Tower B%'").run();
+    const extraContent: Record<string, string> = {
+      content_credit_card:
+        "A Credit Card is a revolving line of credit issued by banks that lets you make cashless purchases, earn reward points or cashback, and build a strong CIBIL score when bills are paid on time. Compare joining fees, reward rates, airport lounge access, and lifetime-free offers before applying.",
+      content_loan:
+        "Loans provide quick access to funds for personal needs, home purchase, business expansion, education, or vehicle purchase. Comparing interest rates, processing fees, and repayment tenures across multiple banks helps you choose the lowest EMI option suited to your CIBIL profile.",
+      content_insurance:
+        "Insurance protects you and your family against unexpected medical emergencies, life uncertainties, travel disruptions, and vehicle or home damage. Comparing term life, health, and motor plans ensures comprehensive coverage at the most competitive premium.",
+      content_saving_account:
+        "Digital Bank Accounts (Saving & Current) let you manage daily transactions, earn high interest on idle balances, and access instant UPI, NEFT, and debit card services with minimal or zero balance requirements.",
+      content_investment:
+        "Investments like Mutual Funds, Demat Accounts, and Fixed Deposits help grow your wealth systematically over time. Start zero-commission SIPs, invest in equities and IPOs, or lock in guaranteed returns with high-rated FDs.",
+    };
+    const ins = db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)");
+    for (const [k, v] of Object.entries(extraContent)) {
+      ins.run(k, v);
+    }
   }
+  const defaultDeleteHash = bcrypt.hashSync("Delete@2026", 10);
+  db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('delete_password_hash', ?)").run(defaultDeleteHash);
+  db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES ('lead_id_prefix', 'CF55')").run();
 
   const servicesCount = db.prepare("SELECT COUNT(*) as cnt FROM services").get() as { cnt: number };
   if (servicesCount.cnt === 0) {

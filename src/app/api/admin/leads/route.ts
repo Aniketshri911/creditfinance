@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, verifyDeletePassword } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
@@ -32,6 +32,10 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (!verifyDeletePassword(req.headers.get("x-delete-password"))) {
+    return NextResponse.json({ error: "Invalid delete password." }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = Number(searchParams.get("id"));

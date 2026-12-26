@@ -24,6 +24,7 @@ export default async function InsurancePage({
           typeLabel="Insurance"
           title="Protect Your Family with Term, Health & Motor Insurance"
           subtitle="Compare plans from 50+ IRDAI-regulated insurers with lowest price guarantee and dedicated claim assistance."
+          categoryContent={settings.content_insurance}
         />
       </main>
       <Footer settings={settings} />

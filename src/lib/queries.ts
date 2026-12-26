@@ -52,6 +52,7 @@ export interface ProductItem {
   features: string[];
   description: string;
   tracking_url: string;
+  pass_lead_id: number;
   is_featured: number;
   is_active: number;
   sort_order: number;
@@ -102,6 +103,14 @@ export interface CibilCheckRecord {
   payment_history_pct: number;
   credit_age_years: number;
   active_accounts: number;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  aff_id?: string;
+  sub_aff_id?: string;
+  tid?: string;
+  ip_address?: string;
   created_at: string;
 }
 
@@ -121,6 +130,14 @@ export interface LeadRecord {
   monthly_income: number;
   loan_amount: number;
   sub_id: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  aff_id?: string;
+  sub_aff_id?: string;
+  tid?: string;
+  ip_address?: string;
   status: string;
   notes: string;
   created_at: string;
@@ -143,6 +160,7 @@ export function getSiteSettings(): SiteSettings {
   }[];
   const map: Record<string, string> = {};
   for (const row of rows) {
+    if (row.key === "delete_password_hash") continue;
     map[row.key] = row.value;
   }
   return map as SiteSettings;

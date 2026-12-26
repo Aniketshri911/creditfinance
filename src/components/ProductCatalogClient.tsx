@@ -11,12 +11,14 @@ export function ProductCatalogClient({
   title,
   subtitle,
   typeLabel,
+  categoryContent,
 }: {
   products: ProductItem[];
   initialCategory?: string;
   title: string;
   subtitle: string;
   typeLabel: string;
+  categoryContent?: string;
 }) {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [minScoreFilter, setMinScoreFilter] = useState<number>(900);
@@ -160,6 +162,17 @@ export function ProductCatalogClient({
           >
             Reset Filters
           </button>
+        </div>
+      )}
+
+      {categoryContent && (
+        <div className="mt-12 bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mb-3">
+            About {typeLabel}
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">
+            {categoryContent}
+          </p>
         </div>
       )}
 

@@ -24,6 +24,7 @@ export default async function InvestmentsPage({
           typeLabel="Investments"
           title="Mutual Funds & Free Demat Accounts"
           subtitle="Start zero-commission Mutual Fund SIPs and open a Demat account for stocks, ETFs, and IPOs."
+          categoryContent={settings.content_investment}
         />
       </main>
       <Footer settings={settings} />

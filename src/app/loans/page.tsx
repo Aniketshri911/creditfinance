@@ -24,6 +24,7 @@ export default async function LoansPage({
           typeLabel="Loans"
           title="Instant Personal, Home & Business Loans"
           subtitle="Compare interest rates, processing fees, and maximum loan amounts across India's top banks & NBFCs."
+          categoryContent={settings.content_loan}
         />
       </main>
       <Footer settings={settings} />

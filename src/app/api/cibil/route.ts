@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, getNextCfId } from "@/lib/db";
 import { getMatchedOffersForScore } from "@/lib/queries";
+import { getClientIp } from "@/lib/auth";
 
 function computeRealisticScore(pan: string, income: number, employment: string): {
   score: number;
@@ -55,6 +56,13 @@ export async function POST(req: NextRequest) {
     const dob = String(body.dob || "").trim();
     const employment_type = String(body.employment_type || "Salaried").trim();
     const monthly_income = Number(body.monthly_income || 50000);
+    const utm_source = String(body.utm_source || "Organic").trim() || "Organic";
+    const utm_medium = String(body.utm_medium || "").trim();
+    const utm_campaign = String(body.utm_campaign || "").trim();
+    const utm_content = String(body.utm_content || "").trim();
+    const aff_id = String(body.aff_id || "").trim();
+    const sub_aff_id = String(body.sub_aff_id || "").trim();
+    const tid = String(body.tid || "").trim();
 
     if (!full_name || mobile.length < 10 || pan.length !== 10) {
       return NextResponse.json(
@@ -64,7 +72,8 @@ export async function POST(req: NextRequest) {
     }
 
     const metrics = computeRealisticScore(pan, monthly_income, employment_type);
-    const reference_id = getNextCfId();
+    const reference_id = getNextCfId({ aff_id, sub_aff_id, tid });
+    const ip_address = getClientIp(req);
     const created_at = new Date().toISOString();
 
     const db = getDb();
@@ -73,8 +82,9 @@ export async function POST(req: NextRequest) {
         `INSERT INTO cibil_checks (
           reference_id, full_name, mobile, email, pan, dob, employment_type,
           monthly_income, score, score_band, utilization_pct, payment_history_pct,
-          credit_age_years, active_accounts, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          credit_age_years, active_accounts, utm_source, utm_medium, utm_campaign,
+          utm_content, aff_id, sub_aff_id, tid, ip_address, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         reference_id,
@@ -91,6 +101,14 @@ export async function POST(req: NextRequest) {
         metrics.payment_history_pct,
         metrics.credit_age_years,
         metrics.active_accounts,
+        utm_source,
+        utm_medium,
+        utm_campaign,
+        utm_content,
+        aff_id,
+        sub_aff_id,
+        tid,
+        ip_address,
         created_at
       );
 

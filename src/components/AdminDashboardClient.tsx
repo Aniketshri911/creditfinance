@@ -21,6 +21,8 @@ import {
   Edit3,
   X,
   Gauge,
+  Link2,
+  Copy,
 } from "lucide-react";
 import type {
   CibilCheckRecord,
@@ -33,7 +35,86 @@ import type {
   TestimonialItem,
 } from "@/lib/queries";
 
-type TabKey = "overview" | "leads" | "cibil" | "products" | "services" | "settings" | "content";
+type TabKey = "overview" | "leads" | "cibil" | "utm" | "products" | "services" | "settings" | "content";
+
+const PRODUCT_CATEGORIES: Record<ProductItem["type"], string[]> = {
+  credit_card: ["Cashback", "Lifetime Free", "UPI RuPay", "Utility & Bills", "FD Backed", "Travel", "Rewards"],
+  loan: ["Personal Loan", "Business Loan", "Home Loan", "Loan Against Property", "Education Loan", "Auto Loan"],
+  insurance: ["Health Insurance", "Life Insurance", "Term Life", "Motor Insurance", "Travel Insurance", "Home Insurance"],
+  saving_account: ["High Interest", "Zero Balance", "Current Account"],
+  investment: ["Mutual Funds", "Demat Account", "Fixed Deposit"],
+};
+
+const PRODUCT_FIELD_CONFIG: Record<
+  ProductItem["type"],
+  {
+    nameLabel: string;
+    providerLabel: string;
+    rateLabel: string;
+    rateReq: boolean;
+    coverLabel: string;
+    coverReq: boolean;
+    tenureLabel: string;
+    tenureReq: boolean;
+    cibilReq: boolean;
+  }
+> = {
+  credit_card: {
+    nameLabel: "Card Name *",
+    providerLabel: "Bank *",
+    rateLabel: "Annual / Joining Fee *",
+    rateReq: true,
+    coverLabel: "Reward / Cashback Limit",
+    coverReq: false,
+    tenureLabel: "Card Type",
+    tenureReq: false,
+    cibilReq: true,
+  },
+  loan: {
+    nameLabel: "Loan Name *",
+    providerLabel: "Bank / NBFC *",
+    rateLabel: "Interest Rate (% p.a.) *",
+    rateReq: true,
+    coverLabel: "Max Loan Amount *",
+    coverReq: true,
+    tenureLabel: "Tenure *",
+    tenureReq: true,
+    cibilReq: true,
+  },
+  insurance: {
+    nameLabel: "Plan Name *",
+    providerLabel: "Insurer *",
+    rateLabel: "Starting Premium *",
+    rateReq: true,
+    coverLabel: "Cover Amount *",
+    coverReq: true,
+    tenureLabel: "Policy Term / Type",
+    tenureReq: false,
+    cibilReq: false,
+  },
+  saving_account: {
+    nameLabel: "Account Name *",
+    providerLabel: "Bank *",
+    rateLabel: "Interest / Balance Rule *",
+    rateReq: true,
+    coverLabel: "Key Perk / Debit Card",
+    coverReq: false,
+    tenureLabel: "Account Opening Mode",
+    tenureReq: false,
+    cibilReq: false,
+  },
+  investment: {
+    nameLabel: "Plan / Account Name *",
+    providerLabel: "Platform / AMC *",
+    rateLabel: "Brokerage / Min SIP / Return *",
+    rateReq: true,
+    coverLabel: "Investment Range",
+    coverReq: false,
+    tenureLabel: "Plan / Lock-in Type",
+    tenureReq: false,
+    cibilReq: false,
+  },
+};
 
 export function AdminDashboardClient({
   adminEmail,
@@ -59,6 +140,23 @@ export function AdminDashboardClient({
 
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [cibilChecks, setCibilChecks] = useState<CibilCheckRecord[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<string>("all");
+  const [customFrom, setCustomFrom] = useState<string>("");
+  const [customTo, setCustomTo] = useState<string>("");
+
+  const [utmPage, setUtmPage] = useState<string>("/cibil-score");
+  const [utmSourceVal, setUtmSourceVal] = useState<string>("meta");
+  const [utmMediumVal, setUtmMediumVal] = useState<string>("paid_social");
+  const [utmCampaignVal, setUtmCampaignVal] = useState<string>("cibil_campaign");
+  const [utmContentVal, setUtmContentVal] = useState<string>("");
+  const [useCustomAffParams, setUseCustomAffParams] = useState<boolean>(false);
+  const [affParam1Name, setAffParam1Name] = useState<string>("aff_id");
+  const [affParam1Val, setAffParam1Val] = useState<string>("{aff_id}");
+  const [affParam2Name, setAffParam2Name] = useState<string>("sub_aff_id");
+  const [affParam2Val, setAffParam2Val] = useState<string>("{sub_aff_id}");
+  const [affParam3Name, setAffParam3Name] = useState<string>("tid");
+  const [affParam3Val, setAffParam3Val] = useState<string>("{tid}");
 
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [productFilter, setProductFilter] = useState<string>("all");
@@ -69,6 +167,11 @@ export function AdminDashboardClient({
 
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [newDeletePwd, setNewDeletePwd] = useState("");
+  const [deletePwdMsg, setDeletePwdMsg] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<{ url: string; label: string } | null>(null);
+  const [deletePwd, setDeletePwd] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const [partners, setPartners] = useState<PartnerItem[]>([]);
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
@@ -147,28 +250,113 @@ export function AdminDashboardClient({
     loadAll();
   }
 
-  async function deleteLead(id: number) {
-    await fetch(`/api/admin/leads?id=${id}`, { method: "DELETE" });
-    notify("Lead deleted");
+  function deleteLead(id: number) {
+    setDeletePwd("");
+    setDeleteError("");
+    setPendingDelete({ url: `/api/admin/leads?id=${id}`, label: "this lead" });
+  }
+
+  async function confirmDelete(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pendingDelete) return;
+    setDeleteError("");
+    const res = await fetch(pendingDelete.url, {
+      method: "DELETE",
+      headers: { "x-delete-password": deletePwd },
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setDeleteError(data.error || "Invalid delete password.");
+      return;
+    }
+    setPendingDelete(null);
+    setDeletePwd("");
+    notify("Deleted successfully");
     loadAll();
   }
 
+  function matchesSource(src?: string) {
+    if (sourceFilter === "all") return true;
+    const s = (src || "Organic").toLowerCase();
+    if (sourceFilter === "organic") return s === "organic" || s === "";
+    if (sourceFilter === "meta") return s.includes("meta") || s.includes("facebook") || s.includes("fb") || s.includes("ig");
+    if (sourceFilter === "google") return s.includes("google") || s.includes("gads");
+    if (sourceFilter === "affiliate") return s.includes("affiliate") || s.includes("times") || s.includes("pfx");
+    return s === sourceFilter;
+  }
+
+  function matchesDateRange(iso: string) {
+    if (dateRange === "all") return true;
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return true;
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfYesterday = new Date(startOfToday);
+    startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+
+    if (dateRange === "today") return dt >= startOfToday;
+    if (dateRange === "yesterday") return dt >= startOfYesterday && dt < startOfToday;
+    if (dateRange === "this_week") {
+      const day = now.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      const startOfWeek = new Date(startOfToday);
+      startOfWeek.setDate(startOfToday.getDate() - diff);
+      return dt >= startOfWeek;
+    }
+    if (dateRange === "this_month") {
+      return dt >= new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+    if (dateRange === "last_month") {
+      const startLast = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const startThis = new Date(now.getFullYear(), now.getMonth(), 1);
+      return dt >= startLast && dt < startThis;
+    }
+    if (dateRange === "custom") {
+      if (customFrom) {
+        const from = new Date(`${customFrom}T00:00:00`);
+        if (dt < from) return false;
+      }
+      if (customTo) {
+        const to = new Date(`${customTo}T23:59:59.999`);
+        if (dt > to) return false;
+      }
+      return true;
+    }
+    return true;
+  }
+
+  function matchesReportFilters(createdAt: string, utmSource?: string) {
+    return matchesSource(utmSource) && matchesDateRange(createdAt);
+  }
+
   function exportLeadsCsv() {
-    const headers = ["Ref ID", "Sub ID", "Name", "Mobile", "Email", "PAN", "Product Type", "Product", "CIBIL", "Income", "Loan Amount", "Status", "Created"];
-    const rows = leads.map((l) => [
-      l.reference_id,
-      l.sub_id || "",
+    const headers = [
+      "Lead ID", "Name", "Mobile", "Email", "PAN", "City", "Product Type", "Product",
+      "CIBIL", "Income", "Loan Amount", "Source", "Medium", "Campaign", "Content",
+      "Aff ID", "Sub Aff ID", "TID", "IP Address", "Status", "Date & Time",
+    ];
+    const rows = leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l) => [
+      l.sub_id || l.reference_id,
       l.full_name,
       l.mobile,
       l.email,
       l.pan || "",
+      l.city || "",
       l.product_type,
       l.product_name,
       l.cibil_score ?? "",
       l.monthly_income,
       l.loan_amount,
+      l.utm_source || "Organic",
+      l.utm_medium || "",
+      l.utm_campaign || "",
+      l.utm_content || "",
+      l.aff_id || "",
+      l.sub_aff_id || "",
+      l.tid || "",
+      l.ip_address || "",
       l.status,
-      l.created_at,
+      new Date(l.created_at).toLocaleString("en-IN"),
     ]);
     const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -180,8 +368,12 @@ export function AdminDashboardClient({
   }
 
   function exportCibilCsv() {
-    const headers = ["Ref / Sub ID", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income", "Score", "Band", "Utilization %", "Payment History %", "Credit Age (Yrs)", "Active Accounts", "Created"];
-    const rows = cibilChecks.map((c) => [
+    const headers = [
+      "Lead ID", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income",
+      "Score", "Band", "Utilization %", "Payment History %", "Credit Age (Yrs)", "Active Accounts",
+      "Source", "Medium", "Campaign", "Content", "Aff ID", "Sub Aff ID", "TID", "IP Address", "Date & Time",
+    ];
+    const rows = cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c) => [
       c.reference_id,
       c.full_name,
       c.mobile,
@@ -196,7 +388,15 @@ export function AdminDashboardClient({
       c.payment_history_pct,
       c.credit_age_years,
       c.active_accounts,
-      c.created_at,
+      c.utm_source || "Organic",
+      c.utm_medium || "",
+      c.utm_campaign || "",
+      c.utm_content || "",
+      c.aff_id || "",
+      c.sub_aff_id || "",
+      c.tid || "",
+      c.ip_address || "",
+      new Date(c.created_at).toLocaleString("en-IN"),
     ]);
     const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -224,10 +424,10 @@ export function AdminDashboardClient({
     loadAll();
   }
 
-  async function deleteProduct(id: number) {
-    await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
-    notify("Product removed");
-    loadAll();
+  function deleteProduct(id: number) {
+    setDeletePwd("");
+    setDeleteError("");
+    setPendingDelete({ url: `/api/admin/products?id=${id}`, label: "this product" });
   }
 
   async function saveService(e: React.FormEvent) {
@@ -244,10 +444,10 @@ export function AdminDashboardClient({
     loadAll();
   }
 
-  async function deleteService(id: number) {
-    await fetch(`/api/admin/services?id=${id}`, { method: "DELETE" });
-    notify("Service deleted");
-    loadAll();
+  function deleteService(id: number) {
+    setDeletePwd("");
+    setDeleteError("");
+    setPendingDelete({ url: `/api/admin/services?id=${id}`, label: "this service" });
   }
 
   async function saveSettings(e: React.FormEvent) {
@@ -276,10 +476,28 @@ export function AdminDashboardClient({
     loadAll();
   }
 
-  async function deleteContent(entity: "partner" | "faq" | "testimonial", id: number) {
-    await fetch(`/api/admin/content?entity=${entity}&id=${id}`, { method: "DELETE" });
-    notify("Item deleted");
-    loadAll();
+  function deleteContent(entity: "partner" | "faq" | "testimonial", id: number) {
+    setDeletePwd("");
+    setDeleteError("");
+    setPendingDelete({ url: `/api/admin/content?entity=${entity}&id=${id}`, label: `this ${entity}` });
+  }
+
+  async function updateDeletePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setDeletePwdMsg("");
+    const res = await fetch("/api/admin/delete-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ new_password: newDeletePwd }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setDeletePwdMsg(data.error || "Invalid password format.");
+      return;
+    }
+    setNewDeletePwd("");
+    notify("Delete protection password updated");
+    setDeletePwdMsg("Delete password updated successfully.");
   }
 
   return (
@@ -304,6 +522,7 @@ export function AdminDashboardClient({
             { key: "overview", label: "Dashboard Overview", icon: LayoutDashboard },
             { key: "leads", label: "Product Leads", icon: Users },
             { key: "cibil", label: "CIBIL Leads", icon: Gauge },
+            { key: "utm", label: "UTM Link Builder", icon: Link2 },
             { key: "products", label: "Cards, Loans & Insurance", icon: CreditCard },
             { key: "services", label: "Homepage Services", icon: Layers },
             { key: "settings", label: "Site & Hero CMS", icon: Settings },
@@ -436,11 +655,66 @@ export function AdminDashboardClient({
                   </button>
                 </div>
 
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { k: "all", l: "All Channels" },
+                      { k: "meta", l: "Meta" },
+                      { k: "google", l: "Google" },
+                      { k: "affiliate", l: "Affiliate" },
+                      { k: "organic", l: "Organic" },
+                    ].map((ch) => (
+                      <button
+                        key={ch.k}
+                        onClick={() => setSourceFilter(ch.k)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                          sourceFilter === ch.k ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-600 border border-slate-200"
+                        }`}
+                      >
+                        {ch.l}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      value={dateRange}
+                      onChange={(e) => setDateRange(e.target.value)}
+                      className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-semibold text-slate-700"
+                    >
+                      <option value="all">All Time</option>
+                      <option value="today">Today</option>
+                      <option value="yesterday">Yesterday</option>
+                      <option value="this_week">This Week</option>
+                      <option value="this_month">This Month</option>
+                      <option value="last_month">Last Month</option>
+                      <option value="custom">Custom Range</option>
+                    </select>
+                    {dateRange === "custom" && (
+                      <>
+                        <input
+                          type="date"
+                          value={customFrom}
+                          onChange={(e) => setCustomFrom(e.target.value)}
+                          className="bg-white border border-slate-200 rounded-xl px-2.5 py-1 font-medium"
+                        />
+                        <span className="text-slate-400">to</span>
+                        <input
+                          type="date"
+                          value={customTo}
+                          onChange={(e) => setCustomTo(e.target.value)}
+                          className="bg-white border border-slate-200 rounded-xl px-2.5 py-1 font-medium"
+                        />
+                      </>
+                    )}
+                  </div>
+                </div>
+
                 <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
                   <table className="w-full text-left text-xs whitespace-nowrap">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
-                        <th className="p-3.5">Ref / Sub ID</th>
+                        <th className="p-3.5">Lead ID</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -451,14 +725,19 @@ export function AdminDashboardClient({
                         <th className="p-3.5">CIBIL</th>
                         <th className="p-3.5">Income</th>
                         <th className="p-3.5">Loan Amt</th>
+                        <th className="p-3.5">Source</th>
+                        <th className="p-3.5">Medium</th>
+                        <th className="p-3.5">Campaign</th>
+                        <th className="p-3.5">Aff / SubAff / TID</th>
+                        <th className="p-3.5">IP Address</th>
                         <th className="p-3.5">Status</th>
                         <th className="p-3.5">Notes</th>
-                        <th className="p-3.5">Date</th>
+                        <th className="p-3.5">Date &amp; Time</th>
                         <th className="p-3.5">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {leads.map((l) => (
+                      {leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l) => (
                         <tr key={l.id}>
                           <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.sub_id || l.reference_id}</td>
                           <td className="p-3.5 font-bold text-slate-900">{l.full_name}</td>
@@ -471,6 +750,13 @@ export function AdminDashboardClient({
                           <td className="p-3.5 font-bold">{l.cibil_score || "—"}</td>
                           <td className="p-3.5">₹{(l.monthly_income || 0).toLocaleString("en-IN")}</td>
                           <td className="p-3.5">{l.loan_amount ? `₹${l.loan_amount.toLocaleString("en-IN")}` : "—"}</td>
+                          <td className="p-3.5 font-bold text-emerald-700">{l.utm_source || "Organic"}</td>
+                          <td className="p-3.5 text-slate-600">{l.utm_medium || "—"}</td>
+                          <td className="p-3.5 text-slate-600">{l.utm_campaign || "—"}</td>
+                          <td className="p-3.5 font-mono text-slate-500">
+                            {[l.aff_id, l.sub_aff_id, l.tid].filter(Boolean).join(" / ") || "—"}
+                          </td>
+                          <td className="p-3.5 font-mono text-slate-600">{l.ip_address || "—"}</td>
                           <td className="p-3.5">
                             <select
                               value={l.status}
@@ -485,7 +771,7 @@ export function AdminDashboardClient({
                             </select>
                           </td>
                           <td className="p-3.5 text-slate-500 max-w-[180px] truncate">{l.notes || "—"}</td>
-                          <td className="p-3.5 text-slate-400">{new Date(l.created_at).toLocaleDateString("en-IN")}</td>
+                          <td className="p-3.5 text-slate-400">{new Date(l.created_at).toLocaleString("en-IN")}</td>
                           <td className="p-3.5">
                             <button onClick={() => deleteLead(l.id)} className="text-red-500 hover:text-red-700 cursor-pointer">
                               <Trash2 className="w-4 h-4" />
@@ -514,11 +800,66 @@ export function AdminDashboardClient({
                   </button>
                 </div>
 
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { k: "all", l: "All Channels" },
+                      { k: "meta", l: "Meta" },
+                      { k: "google", l: "Google" },
+                      { k: "affiliate", l: "Affiliate" },
+                      { k: "organic", l: "Organic" },
+                    ].map((ch) => (
+                      <button
+                        key={ch.k}
+                        onClick={() => setSourceFilter(ch.k)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                          sourceFilter === ch.k ? "bg-[#0B5FFF] text-white" : "bg-white text-slate-600 border border-slate-200"
+                        }`}
+                      >
+                        {ch.l}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      value={dateRange}
+                      onChange={(e) => setDateRange(e.target.value)}
+                      className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-semibold text-slate-700"
+                    >
+                      <option value="all">All Time</option>
+                      <option value="today">Today</option>
+                      <option value="yesterday">Yesterday</option>
+                      <option value="this_week">This Week</option>
+                      <option value="this_month">This Month</option>
+                      <option value="last_month">Last Month</option>
+                      <option value="custom">Custom Range</option>
+                    </select>
+                    {dateRange === "custom" && (
+                      <>
+                        <input
+                          type="date"
+                          value={customFrom}
+                          onChange={(e) => setCustomFrom(e.target.value)}
+                          className="bg-white border border-slate-200 rounded-xl px-2.5 py-1 font-medium"
+                        />
+                        <span className="text-slate-400">to</span>
+                        <input
+                          type="date"
+                          value={customTo}
+                          onChange={(e) => setCustomTo(e.target.value)}
+                          className="bg-white border border-slate-200 rounded-xl px-2.5 py-1 font-medium"
+                        />
+                      </>
+                    )}
+                  </div>
+                </div>
+
                 <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
                   <table className="w-full text-left text-xs whitespace-nowrap">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
-                        <th className="p-3.5">Ref / Sub ID</th>
+                        <th className="p-3.5">Lead ID</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -528,15 +869,15 @@ export function AdminDashboardClient({
                         <th className="p-3.5">Income</th>
                         <th className="p-3.5">Score</th>
                         <th className="p-3.5">Band</th>
-                        <th className="p-3.5">Utilization</th>
-                        <th className="p-3.5">On-Time Pay</th>
-                        <th className="p-3.5">Credit Age</th>
-                        <th className="p-3.5">Accounts</th>
-                        <th className="p-3.5">Date</th>
+                        <th className="p-3.5">Source</th>
+                        <th className="p-3.5">Medium / Campaign</th>
+                        <th className="p-3.5">Aff / SubAff / TID</th>
+                        <th className="p-3.5">IP Address</th>
+                        <th className="p-3.5">Date &amp; Time</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {cibilChecks.map((c) => (
+                      {cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c) => (
                         <tr key={c.id}>
                           <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id}</td>
                           <td className="p-3.5 font-bold text-slate-900">{c.full_name}</td>
@@ -552,11 +893,11 @@ export function AdminDashboardClient({
                               {c.score_band}
                             </span>
                           </td>
-                          <td className="p-3.5">{c.utilization_pct}%</td>
-                          <td className="p-3.5">{c.payment_history_pct}%</td>
-                          <td className="p-3.5">{c.credit_age_years} Yrs</td>
-                          <td className="p-3.5">{c.active_accounts}</td>
-                          <td className="p-3.5 text-slate-400">{new Date(c.created_at).toLocaleDateString("en-IN")}</td>
+                          <td className="p-3.5 font-bold text-emerald-700">{c.utm_source || "Organic"}</td>
+                          <td className="p-3.5 text-slate-600">{[c.utm_medium, c.utm_campaign].filter(Boolean).join(" / ") || "—"}</td>
+                          <td className="p-3.5 font-mono text-slate-500">{[c.aff_id, c.sub_aff_id, c.tid].filter(Boolean).join(" / ") || "—"}</td>
+                          <td className="p-3.5 font-mono text-slate-600">{c.ip_address || "—"}</td>
+                          <td className="p-3.5 text-slate-400">{new Date(c.created_at).toLocaleString("en-IN")}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -564,6 +905,183 @@ export function AdminDashboardClient({
                 </div>
               </div>
             )}
+
+            {tab === "utm" && (() => {
+              const origin = typeof window !== "undefined" ? window.location.origin : "https://creditfinance.in";
+              const qp: string[] = [];
+              if (utmSourceVal.trim()) qp.push(`utm_source=${encodeURIComponent(utmSourceVal.trim())}`);
+              if (utmMediumVal.trim()) qp.push(`utm_medium=${encodeURIComponent(utmMediumVal.trim())}`);
+              if (utmCampaignVal.trim()) qp.push(`utm_campaign=${encodeURIComponent(utmCampaignVal.trim())}`);
+              if (utmContentVal.trim()) qp.push(`utm_content=${encodeURIComponent(utmContentVal.trim())}`);
+
+              if (useCustomAffParams) {
+                if (affParam1Name.trim() && affParam1Val.trim()) {
+                  qp.push(`${encodeURIComponent(affParam1Name.trim())}=${affParam1Val.trim()}`);
+                }
+                if (affParam2Name.trim() && affParam2Val.trim()) {
+                  qp.push(`${encodeURIComponent(affParam2Name.trim())}=${affParam2Val.trim()}`);
+                }
+                if (affParam3Name.trim() && affParam3Val.trim()) {
+                  qp.push(`${encodeURIComponent(affParam3Name.trim())}=${affParam3Val.trim()}`);
+                }
+              } else {
+                qp.push(`source={CF55_Source}`);
+              }
+
+              const builtUrl = `${origin}${utmPage}${qp.length ? `?${qp.join("&")}` : ""}`;
+
+              return (
+                <div className="space-y-6 max-w-4xl">
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-slate-900">UTM &amp; Campaign Link Builder</h1>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Generate CIBIL Score &amp; Campaign tracking links for Meta, Google, and Affiliate panels.
+                    </p>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">Landing Page</label>
+                        <select
+                          value={utmPage}
+                          onChange={(e) => setUtmPage(e.target.value)}
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white"
+                        >
+                          <option value="/cibil-score">Free CIBIL Score (/cibil-score)</option>
+                          <option value="/">Homepage (/)</option>
+                          <option value="/credit-cards">Credit Cards (/credit-cards)</option>
+                          <option value="/loans">Loans (/loans)</option>
+                          <option value="/insurance">Insurance (/insurance)</option>
+                          <option value="/saving-accounts">Bank Accounts (/saving-accounts)</option>
+                          <option value="/investments">Investments (/investments)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">utm_source</label>
+                        <input
+                          value={utmSourceVal}
+                          onChange={(e) => setUtmSourceVal(e.target.value)}
+                          placeholder="e.g. meta, google, affiliate"
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">utm_medium</label>
+                        <input
+                          value={utmMediumVal}
+                          onChange={(e) => setUtmMediumVal(e.target.value)}
+                          placeholder="e.g. paid_social, cpc, timesinternet"
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">utm_campaign</label>
+                        <input
+                          value={utmCampaignVal}
+                          onChange={(e) => setUtmCampaignVal(e.target.value)}
+                          placeholder="e.g. cibil_jan_2026"
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="font-bold text-slate-700 block mb-1">utm_content (Optional)</label>
+                        <input
+                          value={utmContentVal}
+                          onChange={(e) => setUtmContentVal(e.target.value)}
+                          placeholder="e.g. video_ad_1"
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-4 space-y-4">
+                      <label className="flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={useCustomAffParams}
+                          onChange={(e) => setUseCustomAffParams(e.target.checked)}
+                          className="accent-[#0B5FFF] w-4 h-4"
+                        />
+                        <span>
+                          Use Custom Tracking Platform Parameters (ON = custom param names like aff_id/p1/p2; OFF = single {"{CF55_Source}"} macro)
+                        </span>
+                      </label>
+
+                      {useCustomAffParams ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                          <div className="space-y-1.5">
+                            <input
+                              value={affParam1Name}
+                              onChange={(e) => setAffParam1Name(e.target.value)}
+                              placeholder="Param 1 Name (e.g. aff_id or p2)"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                            <input
+                              value={affParam1Val}
+                              onChange={(e) => setAffParam1Val(e.target.value)}
+                              placeholder="Value / Macro (e.g. {aff_id})"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <input
+                              value={affParam2Name}
+                              onChange={(e) => setAffParam2Name(e.target.value)}
+                              placeholder="Param 2 Name (e.g. sub_aff_id or p3)"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                            <input
+                              value={affParam2Val}
+                              onChange={(e) => setAffParam2Val(e.target.value)}
+                              placeholder="Value / Macro (e.g. {sub_aff_id})"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <input
+                              value={affParam3Name}
+                              onChange={(e) => setAffParam3Name(e.target.value)}
+                              placeholder="Param 3 Name (e.g. tid or p1)"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                            <input
+                              value={affParam3Val}
+                              onChange={(e) => setAffParam3Val(e.target.value)}
+                              placeholder="Value / Macro (e.g. {tid})"
+                              className="w-full border rounded-lg p-2 font-mono"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900">
+                          Single tracking placeholder <span className="font-mono font-bold">source={"{CF55_Source}"}</span> added. Any affiliate/ad panel can replace <span className="font-mono font-bold">{"{CF55_Source}"}</span> with their own macro.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-slate-900 text-emerald-300 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                          Generated Campaign URL
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(builtUrl);
+                            notify("UTM Link copied to clipboard!");
+                          }}
+                          className="inline-flex items-center gap-1.5 bg-[#0B5FFF] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" /> Copy Link
+                        </button>
+                      </div>
+                      <p className="font-mono text-xs break-all select-all">{builtUrl}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {tab === "products" && (
               <div className="space-y-6">
@@ -630,7 +1148,7 @@ export function AdminDashboardClient({
                           <h3 className="font-bold text-slate-900">{p.name}</h3>
                           <p className="text-xs text-slate-500 mt-1">{p.rate_or_fee} • Min CIBIL {p.min_cibil}+</p>
                           <p className={`text-[11px] font-semibold mt-1.5 ${p.tracking_url ? "text-[#00A86B]" : "text-amber-600"}`}>
-                            {p.tracking_url ? "Tracking URL Set" : "No Tracking URL"}
+                            {p.tracking_url ? "Tracking URL Set" : "No Tracking URL"} • {p.pass_lead_id !== 0 ? "Lead ID: ON" : "Lead ID: OFF"}
                           </p>
                         </div>
                         <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
@@ -656,7 +1174,12 @@ export function AdminDashboardClient({
                     ))}
                 </div>
 
-                {editingProduct && (
+                {editingProduct && (() => {
+                  const pType = (editingProduct.type || "credit_card") as ProductItem["type"];
+                  const cats = PRODUCT_CATEGORIES[pType] || [];
+                  const cfg = PRODUCT_FIELD_CONFIG[pType] || PRODUCT_FIELD_CONFIG.credit_card;
+                  const isCustomCat = editingProduct.category && !cats.includes(editingProduct.category);
+                  return (
                   <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
                     <form
                       onSubmit={saveProduct}
@@ -673,10 +1196,14 @@ export function AdminDashboardClient({
 
                       <div className="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <label className="font-semibold block mb-1">Product Type</label>
+                          <label className="font-semibold block mb-1">Product Type *</label>
                           <select
-                            value={editingProduct.type}
-                            onChange={(e) => setEditingProduct({ ...editingProduct, type: e.target.value as ProductItem["type"] })}
+                            value={pType}
+                            onChange={(e) => {
+                              const nextType = e.target.value as ProductItem["type"];
+                              const firstCat = PRODUCT_CATEGORIES[nextType]?.[0] || "";
+                              setEditingProduct({ ...editingProduct, type: nextType, category: firstCat });
+                            }}
                             className="w-full border rounded-lg p-2"
                           >
                             <option value="credit_card">Credit Card</option>
@@ -687,19 +1214,38 @@ export function AdminDashboardClient({
                           </select>
                         </div>
                         <div>
-                          <label className="font-semibold block mb-1">Category</label>
-                          <input
-                            required
-                            value={editingProduct.category || ""}
-                            onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                          <label className="font-semibold block mb-1">Category *</label>
+                          <select
+                            value={isCustomCat ? "__custom__" : editingProduct.category || cats[0] || ""}
+                            onChange={(e) => {
+                              if (e.target.value === "__custom__") {
+                                setEditingProduct({ ...editingProduct, category: "Custom Category" });
+                              } else {
+                                setEditingProduct({ ...editingProduct, category: e.target.value });
+                              }
+                            }}
                             className="w-full border rounded-lg p-2"
-                          />
+                          >
+                            {cats.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                            <option value="__custom__">+ Custom Category...</option>
+                          </select>
+                          {isCustomCat && (
+                            <input
+                              required
+                              placeholder="Enter custom category"
+                              value={editingProduct.category || ""}
+                              onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                              className="w-full border rounded-lg p-2 mt-1.5"
+                            />
+                          )}
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <label className="font-semibold block mb-1">Product Name *</label>
+                          <label className="font-semibold block mb-1">{cfg.nameLabel}</label>
                           <input
                             required
                             value={editingProduct.name || ""}
@@ -708,7 +1254,7 @@ export function AdminDashboardClient({
                           />
                         </div>
                         <div>
-                          <label className="font-semibold block mb-1">Bank / Insurer *</label>
+                          <label className="font-semibold block mb-1">{cfg.providerLabel}</label>
                           <input
                             required
                             value={editingProduct.provider || ""}
@@ -720,28 +1266,31 @@ export function AdminDashboardClient({
 
                       <div className="grid grid-cols-3 gap-3 text-xs">
                         <div>
-                          <label className="font-semibold block mb-1">Rate / Fee</label>
+                          <label className="font-semibold block mb-1">{cfg.rateLabel}</label>
                           <input
-                            required
+                            required={cfg.rateReq}
                             value={editingProduct.rate_or_fee || ""}
                             onChange={(e) => setEditingProduct({ ...editingProduct, rate_or_fee: e.target.value })}
                             className="w-full border rounded-lg p-2"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold block mb-1">Max Cover / Limit</label>
+                          <label className="font-semibold block mb-1">{cfg.coverLabel}</label>
                           <input
-                            required
+                            required={cfg.coverReq}
                             value={editingProduct.max_amount_or_cover || ""}
                             onChange={(e) => setEditingProduct({ ...editingProduct, max_amount_or_cover: e.target.value })}
                             className="w-full border rounded-lg p-2"
                           />
                         </div>
                         <div>
-                          <label className="font-semibold block mb-1">Min CIBIL</label>
+                          <label className="font-semibold block mb-1">
+                            Min CIBIL {cfg.cibilReq ? "*" : "(Optional)"}
+                          </label>
                           <input
                             type="number"
-                            value={editingProduct.min_cibil || 650}
+                            required={cfg.cibilReq}
+                            value={editingProduct.min_cibil ?? 650}
                             onChange={(e) => setEditingProduct({ ...editingProduct, min_cibil: Number(e.target.value) })}
                             className="w-full border rounded-lg p-2"
                           />
@@ -758,8 +1307,9 @@ export function AdminDashboardClient({
                           />
                         </div>
                         <div>
-                          <label className="font-semibold block mb-1">Tenure / Plan Type</label>
+                          <label className="font-semibold block mb-1">{cfg.tenureLabel}</label>
                           <input
+                            required={cfg.tenureReq}
                             value={editingProduct.tenure_or_type || ""}
                             onChange={(e) => setEditingProduct({ ...editingProduct, tenure_or_type: e.target.value })}
                             className="w-full border rounded-lg p-2"
@@ -790,7 +1340,15 @@ export function AdminDashboardClient({
                         />
                       </div>
 
-                      <div className="flex items-center gap-4 text-xs">
+                      <div className="flex flex-wrap items-center gap-4 text-xs">
+                        <label className="flex items-center gap-1.5 font-semibold text-[#0B5FFF]">
+                          <input
+                            type="checkbox"
+                            checked={editingProduct.pass_lead_id !== 0}
+                            onChange={(e) => setEditingProduct({ ...editingProduct, pass_lead_id: e.target.checked ? 1 : 0 })}
+                          />
+                          Pass Lead ID in Tracking URL
+                        </label>
                         <label className="flex items-center gap-1.5 font-semibold">
                           <input
                             type="checkbox"
@@ -814,7 +1372,8 @@ export function AdminDashboardClient({
                       </button>
                     </form>
                   </div>
-                )}
+                  );
+                })()}
               </div>
             )}
 
@@ -922,46 +1481,79 @@ export function AdminDashboardClient({
             )}
 
             {tab === "settings" && settings && (
-              <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 max-w-4xl">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-900">Site &amp; Homepage CMS</h2>
-                    <p className="text-xs text-slate-500">Changes reflect immediately across the entire website</p>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={savingSettings}
-                    className="inline-flex items-center gap-2 bg-[#0B5FFF] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer"
-                  >
-                    <Save className="w-4 h-4" />
-                    {savingSettings ? "Saving..." : "Save & Publish"}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  {Object.entries(settings).map(([key, value]) => (
-                    <div key={key} className={key.includes("subtitle") || key.includes("disclaimer") || key.includes("address") ? "md:col-span-2" : ""}>
-                      <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">
-                        {key.replace(/_/g, " ")}
-                      </label>
-                      {key.includes("subtitle") || key.includes("disclaimer") ? (
-                        <textarea
-                          rows={2}
-                          value={value}
-                          onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
-                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
-                        />
-                      ) : (
-                        <input
-                          value={value}
-                          onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
-                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
-                        />
-                      )}
+              <div className="space-y-6 max-w-4xl">
+                <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold text-slate-900">Site &amp; Homepage CMS</h2>
+                      <p className="text-xs text-slate-500">Changes reflect immediately across the entire website</p>
                     </div>
-                  ))}
-                </div>
-              </form>
+                    <button
+                      type="submit"
+                      disabled={savingSettings}
+                      className="inline-flex items-center gap-2 bg-[#0B5FFF] text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+                    >
+                      <Save className="w-4 h-4" />
+                      {savingSettings ? "Saving..." : "Save & Publish"}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {Object.entries(settings).map(([key, value]) => {
+                      const isLong = key.includes("subtitle") || key.includes("disclaimer") || key.includes("address") || key.startsWith("content_");
+                      return (
+                        <div key={key} className={isLong ? "md:col-span-2" : ""}>
+                          <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">
+                            {key.replace(/_/g, " ")}
+                          </label>
+                          {isLong ? (
+                            <textarea
+                              rows={key.startsWith("content_") ? 3 : 2}
+                              value={value}
+                              onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                              className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                            />
+                          ) : (
+                            <input
+                              value={value}
+                              onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                              className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </form>
+
+                <form onSubmit={updateDeletePassword} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Delete Protection Password</h3>
+                    <p className="text-xs text-slate-500">
+                      Required before deleting any Lead, Product, Service, or Content item. Must be at least 8 characters with uppercase, lowercase, number, and special character.
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="password"
+                      required
+                      value={newDeletePwd}
+                      onChange={(e) => setNewDeletePwd(e.target.value)}
+                      placeholder="e.g. Secure@2026"
+                      className="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+                    >
+                      Set Delete Password
+                    </button>
+                  </div>
+                  {deletePwdMsg && (
+                    <p className="text-xs font-semibold text-[#0B5FFF]">{deletePwdMsg}</p>
+                  )}
+                </form>
+              </div>
             )}
 
             {tab === "content" && (
@@ -1097,6 +1689,47 @@ export function AdminDashboardClient({
               </div>
             )}
           </>
+        )}
+
+        {pendingDelete && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+            <form onSubmit={confirmDelete} className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-900 text-base">Confirm Delete</h3>
+                <button type="button" onClick={() => setPendingDelete(null)} className="cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-600">
+                Enter your Delete Protection Password to permanently delete {pendingDelete.label}.
+              </p>
+              <input
+                type="password"
+                required
+                autoFocus
+                value={deletePwd}
+                onChange={(e) => setDeletePwd(e.target.value)}
+                placeholder="Enter delete password"
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm"
+              />
+              {deleteError && <p className="text-xs font-semibold text-red-600">{deleteError}</p>}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white cursor-pointer"
+                >
+                  Confirm Delete
+                </button>
+              </div>
+            </form>
+          </div>
         )}
       </main>
     </div>

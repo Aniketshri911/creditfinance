@@ -24,6 +24,7 @@ export default async function CreditCardsPage({
           typeLabel="Credit Cards"
           title="Compare & Apply for India's Best Credit Cards"
           subtitle="Filter by cashback, lifetime free, RuPay UPI, or FD-backed score builder cards matched to your CIBIL score."
+          categoryContent={settings.content_credit_card}
         />
       </main>
       <Footer settings={settings} />

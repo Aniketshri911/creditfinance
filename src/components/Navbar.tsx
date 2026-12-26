@@ -5,10 +5,7 @@ import {
   Gauge,
   Menu,
   X,
-  Phone,
   ChevronDown,
-  ShieldCheck,
-  Lock,
 } from "lucide-react";
 import type { SiteSettings } from "@/lib/queries";
 import { NavButton } from "./NavButton";
@@ -22,7 +19,6 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
   "Credit Cards": {
     href: "/credit-cards",
     items: [
-      { label: "All Credit Cards", href: "/credit-cards" },
       { label: "Cashback Cards", href: "/credit-cards?category=Cashback" },
       { label: "Lifetime Free Cards", href: "/credit-cards?category=Lifetime+Free" },
       { label: "RuPay UPI Cards", href: "/credit-cards?category=UPI+RuPay" },
@@ -33,7 +29,6 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
   Loans: {
     href: "/loans",
     items: [
-      { label: "All Loans", href: "/loans" },
       { label: "Personal Loan", href: "/loans?category=Personal+Loan" },
       { label: "Business Loan", href: "/loans?category=Business+Loan" },
       { label: "Home Loan", href: "/loans?category=Home+Loan" },
@@ -45,7 +40,6 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
   Insurance: {
     href: "/insurance",
     items: [
-      { label: "All Insurance Plans", href: "/insurance" },
       { label: "Health Insurance", href: "/insurance?category=Health+Insurance" },
       { label: "Life Insurance", href: "/insurance?category=Life+Insurance" },
       { label: "Term Insurance", href: "/insurance?category=Term+Life" },
@@ -57,7 +51,6 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
   "Bank Account": {
     href: "/saving-accounts",
     items: [
-      { label: "All Bank Accounts", href: "/saving-accounts" },
       { label: "High-Interest Saving Account", href: "/saving-accounts?category=High+Interest" },
       { label: "Zero Balance Saving Account", href: "/saving-accounts?category=Zero+Balance" },
       { label: "Current Account", href: "/saving-accounts?category=Current+Account" },
@@ -66,7 +59,6 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
   Investment: {
     href: "/investments",
     items: [
-      { label: "All Investments", href: "/investments" },
       { label: "Mutual Funds", href: "/investments?category=Mutual+Funds" },
       { label: "Demat Account", href: "/investments?category=Demat+Account" },
       { label: "Fixed Deposit", href: "/investments?category=Fixed+Deposit" },
@@ -80,38 +72,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      <div className="bg-slate-900 text-slate-200 text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Soft Enquiry • Zero CIBIL Impact
-            </span>
-            <span className="hidden sm:inline text-slate-400">|</span>
-            <span className="hidden sm:inline text-slate-300">{settings.tagline}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <NavButton
-              href={`tel:${settings.phone}`}
-              className="hidden md:flex items-center gap-1 hover:text-white transition"
-            >
-              <Phone className="w-3 h-3" />
-              {settings.phone}
-            </NavButton>
-            <NavButton href="/track-application" className="hover:text-white transition font-medium">
-              Track Application
-            </NavButton>
-            <NavButton
-              href="/admin"
-              className="flex items-center gap-1 text-blue-300 hover:text-blue-200 font-semibold transition"
-            >
-              <Lock className="w-3 h-3" />
-              Admin
-            </NavButton>
-          </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <NavButton href="/" className="flex items-center shrink-0">
           <img
@@ -153,13 +113,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
               )}
             </div>
           ))}
-
-          <NavButton href="/#about" className="hover:text-[#0B5FFF] transition">
-            About Us
-          </NavButton>
-          <NavButton href="/contact" className="hover:text-[#0B5FFF] transition">
-            Contact
-          </NavButton>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -203,18 +156,6 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           </NavButton>
           <NavButton href="/investments" onClick={() => setMobileOpen(false)} className="w-full py-2">
             Investment (Mutual Funds, Demat &amp; FD)
-          </NavButton>
-          <NavButton href="/track-application" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Track Application
-          </NavButton>
-          <NavButton href="/#about" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            About Us
-          </NavButton>
-          <NavButton href="/contact" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Contact Us
-          </NavButton>
-          <NavButton href="/admin" onClick={() => setMobileOpen(false)} className="w-full py-2 text-blue-600">
-            Admin Panel
           </NavButton>
         </div>
       )}

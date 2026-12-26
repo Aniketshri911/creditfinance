@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, verifyDeletePassword } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getFaqs, getPartners, getTestimonials } from "@/lib/queries";
 
@@ -64,6 +64,10 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (!verifyDeletePassword(req.headers.get("x-delete-password"))) {
+    return NextResponse.json({ error: "Invalid delete password." }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const entity = searchParams.get("entity");

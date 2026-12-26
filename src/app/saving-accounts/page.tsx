@@ -24,6 +24,7 @@ export default async function SavingAccountsPage({
           typeLabel="Saving Accounts"
           title="High-Interest & Zero-Balance Digital Saving Accounts"
           subtitle="Open your digital savings account in minutes with video KYC and earn up to 7.25% p.a. interest."
+          categoryContent={settings.content_saving_account}
         />
       </main>
       <Footer settings={settings} />

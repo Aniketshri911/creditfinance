@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, verifyDeletePassword } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getProducts } from "@/lib/queries";
 
@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
       `INSERT INTO products (
         type, slug, name, provider, category, badge, rate_or_fee,
         max_amount_or_cover, tenure_or_type, min_cibil, rating, features,
-        description, tracking_url, is_featured, is_active, sort_order
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        description, tracking_url, pass_lead_id, is_featured, is_active, sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       String(body.type || "credit_card"),
@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       JSON.stringify(featuresArray),
       String(body.description || ""),
       String(body.tracking_url || "").trim(),
+      body.pass_lead_id === false || body.pass_lead_id === 0 ? 0 : 1,
       body.is_featured ? 1 : 0,
       body.is_active === false || body.is_active === 0 ? 0 : 1,
       Number(body.sort_order || 0)
@@ -81,7 +82,7 @@ export async function PUT(req: NextRequest) {
     `UPDATE products SET
       type = ?, name = ?, provider = ?, category = ?, badge = ?, rate_or_fee = ?,
       max_amount_or_cover = ?, tenure_or_type = ?, min_cibil = ?, rating = ?,
-      features = ?, description = ?, tracking_url = ?, is_featured = ?, is_active = ?, sort_order = ?
+      features = ?, description = ?, tracking_url = ?, pass_lead_id = ?, is_featured = ?, is_active = ?, sort_order = ?
      WHERE id = ?`
   ).run(
     String(body.type || "credit_card"),
@@ -97,6 +98,7 @@ export async function PUT(req: NextRequest) {
     JSON.stringify(featuresArray),
     String(body.description || ""),
     String(body.tracking_url || "").trim(),
+    body.pass_lead_id === false || body.pass_lead_id === 0 ? 0 : 1,
     body.is_featured ? 1 : 0,
     body.is_active === false || body.is_active === 0 ? 0 : 1,
     Number(body.sort_order || 0),
@@ -110,6 +112,10 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  if (!verifyDeletePassword(req.headers.get("x-delete-password"))) {
+    return NextResponse.json({ error: "Invalid delete password." }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const id = Number(searchParams.get("id"));

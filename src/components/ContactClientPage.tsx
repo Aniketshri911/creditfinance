@@ -81,11 +81,17 @@ export function ContactClientPage({ settings }: { settings: SiteSettings }) {
               <CheckCircle2 className="w-14 h-14 text-[#00A86B] mx-auto mb-3" />
               <h2 className="text-xl font-bold text-slate-900">Request Submitted!</h2>
               <p className="text-sm text-slate-600 mt-1">
-                Reference ID: <span className="font-mono font-bold text-[#0B5FFF]">{doneRef}</span>
+                Thank you! Our team will contact you shortly.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              onPaste={(e) => e.preventDefault()}
+              onCopy={(e) => e.preventDefault()}
+              onCut={(e) => e.preventDefault()}
+              className="space-y-4"
+            >
               <h2 className="text-xl font-bold text-slate-900 mb-2">Request a Callback</h2>
               <input
                 required

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, CheckCircle2, ShieldCheck, Loader2 } from "lucide-react";
+import { getAttribution } from "./UtmTracker";
 
 export interface ApplyProductTarget {
   id?: number | null;
@@ -76,6 +77,7 @@ export function ApplyModal({
 
     setLoading(true);
     setError("");
+    const attr = getAttribution();
     try {
       const res = await fetch("/api/leads", {
         method: "POST",
@@ -93,6 +95,7 @@ export function ApplyModal({
           cibil_check_id: prefill?.cibil_check_id || null,
           monthly_income: Number(monthlyIncome || 0),
           loan_amount: Number(loanAmount || 0),
+          ...attr,
         }),
       });
       const data = await res.json();
@@ -139,19 +142,21 @@ export function ApplyModal({
                 Our certified advisor will reach out shortly for your{" "}
                 <span className="font-semibold text-slate-800">{product.name}</span>.
               </p>
-              <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
-                <p className="text-xs text-slate-500">Application Reference ID</p>
-                <p className="text-lg font-mono font-bold text-[#0B5FFF]">{submittedRef}</p>
-              </div>
               <button
                 onClick={onClose}
-                className="mt-4 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
+                className="mt-5 w-full bg-[#0B5FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer"
               >
                 Done
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form
+              onSubmit={handleSubmit}
+              onPaste={(e) => e.preventDefault()}
+              onCopy={(e) => e.preventDefault()}
+              onCut={(e) => e.preventDefault()}
+              className="space-y-3.5"
+            >
               {prefill?.cibil_score && (
                 <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2 text-xs">
                   <span className="font-medium text-emerald-800">Attached CIBIL Score</span>
@@ -192,6 +197,8 @@ export function ApplyModal({
                     maxLength={10}
                     pattern="[A-Z]{5}[0-9]{4}[A-Z]"
                     title="Enter valid PAN in AAAAA0000A format"
+                    autoCapitalize="characters"
+                    style={{ textTransform: "uppercase" }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                   />
                 </div>

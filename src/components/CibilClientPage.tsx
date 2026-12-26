@@ -18,6 +18,7 @@ import {
 import type { CibilCheckRecord, ProductItem } from "@/lib/queries";
 import { CibilGauge } from "./CibilGauge";
 import { ApplyModal, type ApplyProductTarget } from "./ApplyModal";
+import { getAttribution } from "./UtmTracker";
 
 interface MatchedBundle {
   cards: ProductItem[];
@@ -47,6 +48,7 @@ export function CibilClientPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    const attr = getAttribution();
     try {
       const res = await fetch("/api/cibil", {
         method: "POST",
@@ -59,6 +61,7 @@ export function CibilClientPage() {
           dob,
           employment_type: employmentType,
           monthly_income: Number(monthlyIncome || 50000),
+          ...attr,
         }),
       });
       const data = await res.json();
@@ -130,7 +133,13 @@ export function CibilClientPage() {
               </div>
             </div>
 
-            <form onSubmit={handleCheckScore} className="space-y-4">
+            <form
+              onSubmit={handleCheckScore}
+              onPaste={(e) => e.preventDefault()}
+              onCopy={(e) => e.preventDefault()}
+              onCut={(e) => e.preventDefault()}
+              className="space-y-4"
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name (as per PAN) *</label>
@@ -161,9 +170,11 @@ export function CibilClientPage() {
                   <input
                     required
                     value={pan}
-                    onChange={(e) => setPan(e.target.value.toUpperCase())}
+                    onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
                     placeholder="ABCDE1234F"
                     maxLength={10}
+                    autoCapitalize="characters"
+                    style={{ textTransform: "uppercase" }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#0B5FFF]"
                   />
                 </div>
@@ -201,9 +212,10 @@ export function CibilClientPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email (Optional)</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Email ID *</label>
                   <input
                     type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -243,7 +255,7 @@ export function CibilClientPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200/70">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-[#00A86B]">
-                  Report ID: {report.reference_id}
+                  Live Credit Report
                 </span>
                 <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
                   Hello {report.full_name}, Here is Your Credit Health Report
