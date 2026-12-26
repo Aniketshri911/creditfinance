@@ -71,16 +71,22 @@ export function UtmTracker() {
       params.has("source");
 
     if (hasUtm) {
+      const rawSourceParam = params.get("source") || "";
+      const strippedSourceSuffix = rawSourceParam.replace(/^CF55_/i, "").trim();
       const data: AttributionData = {
         utm_source:
           params.get("utm_source") ||
-          params.get("source") ||
-          (params.get("aff_id") || params.get("p2") ? "affiliate" : "Organic"),
+          (rawSourceParam ? "affiliate" : params.get("aff_id") || params.get("p2") ? "affiliate" : "Organic"),
         utm_medium: params.get("utm_medium") || "",
         utm_campaign: params.get("utm_campaign") || "",
         utm_content: params.get("utm_content") || "",
         aff_id: params.get("aff_id") || params.get("p2") || "",
-        sub_aff_id: params.get("sub_aff_id") || params.get("aff_sub") || params.get("p3") || "",
+        sub_aff_id:
+          params.get("sub_aff_id") ||
+          params.get("aff_sub") ||
+          params.get("p3") ||
+          strippedSourceSuffix ||
+          "",
         tid: params.get("tid") || params.get("click_id") || params.get("clickid") || params.get("p1") || params.get("cid") || "",
       };
       try {

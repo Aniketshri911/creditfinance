@@ -149,13 +149,6 @@ export function AdminDashboardClient({
   const [utmMediumVal, setUtmMediumVal] = useState<string>("paid_social");
   const [utmCampaignVal, setUtmCampaignVal] = useState<string>("cibil_campaign");
   const [utmContentVal, setUtmContentVal] = useState<string>("");
-  const [useCustomAffParams, setUseCustomAffParams] = useState<boolean>(false);
-  const [affParam1Name, setAffParam1Name] = useState<string>("aff_id");
-  const [affParam1Val, setAffParam1Val] = useState<string>("{aff_id}");
-  const [affParam2Name, setAffParam2Name] = useState<string>("sub_aff_id");
-  const [affParam2Val, setAffParam2Val] = useState<string>("{sub_aff_id}");
-  const [affParam3Name, setAffParam3Name] = useState<string>("tid");
-  const [affParam3Val, setAffParam3Val] = useState<string>("{tid}");
 
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [productFilter, setProductFilter] = useState<string>("all");
@@ -907,27 +900,15 @@ export function AdminDashboardClient({
 
             {tab === "utm" && (() => {
               const origin = typeof window !== "undefined" ? window.location.origin : "https://creditfinance.in";
+              const prefix = (settings?.lead_id_prefix || "CF55").trim() || "CF55";
               const qp: string[] = [];
               if (utmSourceVal.trim()) qp.push(`utm_source=${encodeURIComponent(utmSourceVal.trim())}`);
               if (utmMediumVal.trim()) qp.push(`utm_medium=${encodeURIComponent(utmMediumVal.trim())}`);
               if (utmCampaignVal.trim()) qp.push(`utm_campaign=${encodeURIComponent(utmCampaignVal.trim())}`);
               if (utmContentVal.trim()) qp.push(`utm_content=${encodeURIComponent(utmContentVal.trim())}`);
+              qp.push(`source=${prefix}_{source}`);
 
-              if (useCustomAffParams) {
-                if (affParam1Name.trim() && affParam1Val.trim()) {
-                  qp.push(`${encodeURIComponent(affParam1Name.trim())}=${affParam1Val.trim()}`);
-                }
-                if (affParam2Name.trim() && affParam2Val.trim()) {
-                  qp.push(`${encodeURIComponent(affParam2Name.trim())}=${affParam2Val.trim()}`);
-                }
-                if (affParam3Name.trim() && affParam3Val.trim()) {
-                  qp.push(`${encodeURIComponent(affParam3Name.trim())}=${affParam3Val.trim()}`);
-                }
-              } else {
-                qp.push(`source={CF55_Source}`);
-              }
-
-              const builtUrl = `${origin}${utmPage}${qp.length ? `?${qp.join("&")}` : ""}`;
+              const builtUrl = `${origin}${utmPage}?${qp.join("&")}`;
 
               return (
                 <div className="space-y-6 max-w-4xl">
@@ -994,69 +975,8 @@ export function AdminDashboardClient({
                       </div>
                     </div>
 
-                    <div className="border-t border-slate-100 pt-4 space-y-4">
-                      <label className="flex items-center gap-2.5 font-bold text-slate-800 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={useCustomAffParams}
-                          onChange={(e) => setUseCustomAffParams(e.target.checked)}
-                          className="accent-[#0B5FFF] w-4 h-4"
-                        />
-                        <span>
-                          Use Custom Tracking Platform Parameters (ON = custom param names like aff_id/p1/p2; OFF = single {"{CF55_Source}"} macro)
-                        </span>
-                      </label>
-
-                      {useCustomAffParams ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                          <div className="space-y-1.5">
-                            <input
-                              value={affParam1Name}
-                              onChange={(e) => setAffParam1Name(e.target.value)}
-                              placeholder="Param 1 Name (e.g. aff_id or p2)"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                            <input
-                              value={affParam1Val}
-                              onChange={(e) => setAffParam1Val(e.target.value)}
-                              placeholder="Value / Macro (e.g. {aff_id})"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                          </div>
-                          <div className="space-y-1.5">
-                            <input
-                              value={affParam2Name}
-                              onChange={(e) => setAffParam2Name(e.target.value)}
-                              placeholder="Param 2 Name (e.g. sub_aff_id or p3)"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                            <input
-                              value={affParam2Val}
-                              onChange={(e) => setAffParam2Val(e.target.value)}
-                              placeholder="Value / Macro (e.g. {sub_aff_id})"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                          </div>
-                          <div className="space-y-1.5">
-                            <input
-                              value={affParam3Name}
-                              onChange={(e) => setAffParam3Name(e.target.value)}
-                              placeholder="Param 3 Name (e.g. tid or p1)"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                            <input
-                              value={affParam3Val}
-                              onChange={(e) => setAffParam3Val(e.target.value)}
-                              placeholder="Value / Macro (e.g. {tid})"
-                              className="w-full border rounded-lg p-2 font-mono"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900">
-                          Single tracking placeholder <span className="font-mono font-bold">source={"{CF55_Source}"}</span> added. Any affiliate/ad panel can replace <span className="font-mono font-bold">{"{CF55_Source}"}</span> with their own macro.
-                        </div>
-                      )}
+                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900">
+                      Fixed prefix <span className="font-mono font-bold">source={prefix}_{"{source}"}</span> is automatically attached. Tracking platforms can replace <span className="font-mono font-bold">{"{source}"}</span> with their own dynamic parameters (e.g. <span className="font-mono">{prefix}_01_545257_897_lahfeibfakkdbiei</span>).
                     </div>
 
                     <div className="bg-slate-900 text-emerald-300 rounded-xl p-4 space-y-3">
