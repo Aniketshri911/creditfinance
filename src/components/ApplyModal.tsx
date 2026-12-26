@@ -42,7 +42,7 @@ export function ApplyModal({
   const [showTerms, setShowTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [submittedRef, setSubmittedRef] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   if (!product) return null;
 
@@ -105,7 +105,7 @@ export function ApplyModal({
         window.location.href = data.redirect_url;
         return;
       } else {
-        setError("Tracking link is not set for this offer in Admin Panel.");
+        setSubmitted(true);
       }
     } catch {
       setError("Network error. Please try again.");
@@ -134,7 +134,7 @@ export function ApplyModal({
         </div>
 
         <div className="p-6">
-          {submittedRef ? (
+          {submitted ? (
             <div className="text-center py-4">
               <CheckCircle2 className="w-14 h-14 text-[#00A86B] mx-auto mb-3" />
               <h4 className="text-xl font-bold text-slate-900">Application Received!</h4>

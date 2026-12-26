@@ -184,8 +184,8 @@ export function AdminDashboardClient({
     setTimeout(() => setToast(""), 3000);
   }
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const loadAll = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     try {
       const [ovRes, ldRes, prRes, svRes, stRes, ctRes] = await Promise.all([
         fetch("/api/admin/overview"),
@@ -231,7 +231,13 @@ export function AdminDashboardClient({
   }, []);
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    (async () => {
+      if (active) await loadAll(false);
+    })();
+    return () => {
+      active = false;
+    };
   }, [loadAll]);
 
   async function handleLogout() {
