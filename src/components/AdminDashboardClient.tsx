@@ -43,6 +43,7 @@ const PRODUCT_CATEGORIES: Record<ProductItem["type"], string[]> = {
   insurance: ["Health Insurance", "Life Insurance", "Term Life", "Motor Insurance", "Travel Insurance", "Home Insurance"],
   saving_account: ["High Interest", "Zero Balance", "Current Account"],
   investment: ["Mutual Funds", "Demat Account", "Fixed Deposit"],
+  other: ["Others", "Credit Builder", "Financial Utility", "Tax & Advisory"],
 };
 
 const PRODUCT_FIELD_CONFIG: Record<
@@ -111,6 +112,17 @@ const PRODUCT_FIELD_CONFIG: Record<
     coverLabel: "Investment Range",
     coverReq: false,
     tenureLabel: "Plan / Lock-in Type",
+    tenureReq: false,
+    cibilReq: false,
+  },
+  other: {
+    nameLabel: "Offer Name *",
+    providerLabel: "Partner / Brand *",
+    rateLabel: "Fee / Offer Detail *",
+    rateReq: true,
+    coverLabel: "Benefit / Limit",
+    coverReq: false,
+    tenureLabel: "Plan / Validity",
     tenureReq: false,
     cibilReq: false,
   },
@@ -1018,6 +1030,7 @@ export function AdminDashboardClient({
                       { k: "insurance", l: "Insurance" },
                       { k: "saving_account", l: "Saving Accounts" },
                       { k: "investment", l: "Investments" },
+                      { k: "other", l: "Others" },
                     ].map((f) => (
                       <button
                         key={f.k}
@@ -1135,6 +1148,7 @@ export function AdminDashboardClient({
                             <option value="insurance">Insurance</option>
                             <option value="saving_account">Saving Account</option>
                             <option value="investment">Investment (MF / Demat)</option>
+                            <option value="other">Others</option>
                           </select>
                         </div>
                         <div>

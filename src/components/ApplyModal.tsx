@@ -6,7 +6,7 @@ import { getAttribution } from "./UtmTracker";
 
 export interface ApplyProductTarget {
   id?: number | null;
-  type: "credit_card" | "loan" | "insurance" | "saving_account" | "investment" | "general";
+  type: "credit_card" | "loan" | "insurance" | "saving_account" | "investment" | "other" | "general";
   name: string;
   provider?: string;
 }

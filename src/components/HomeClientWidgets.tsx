@@ -8,7 +8,7 @@ import { NavButton } from "./NavButton";
 
 export function FeaturedProductsSection({ products }: { products: ProductItem[] }) {
   const [activeTab, setActiveTab] = useState<
-    "all" | "credit_card" | "loan" | "insurance" | "saving_account" | "investment"
+    "all" | "credit_card" | "loan" | "insurance" | "saving_account" | "investment" | "other"
   >("all");
   const [applyTarget, setApplyTarget] = useState<ApplyProductTarget | null>(null);
 
@@ -36,6 +36,7 @@ export function FeaturedProductsSection({ products }: { products: ProductItem[] 
             { key: "insurance", label: "Insurance" },
             { key: "saving_account", label: "Saving Account" },
             { key: "investment", label: "Investment" },
+            { key: "other", label: "Others" },
           ].map((t) => (
             <button
               key={t.key}
@@ -128,6 +129,8 @@ export function FeaturedProductsSection({ products }: { products: ProductItem[] 
               ? "/saving-accounts"
               : activeTab === "investment"
               ? "/investments"
+              : activeTab === "other"
+              ? "/others"
               : "/credit-cards"
           }
           className="inline-flex items-center gap-2 text-sm font-bold text-[#0B5FFF] hover:underline"

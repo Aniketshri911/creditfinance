@@ -261,6 +261,8 @@ function seedDatabase(db: DatabaseSync) {
         "Digital Bank Accounts (Saving & Current) let you manage daily transactions, earn high interest on idle balances, and access instant UPI, NEFT, and debit card services with minimal or zero balance requirements.",
       content_investment:
         "Investments like Mutual Funds, Demat Accounts, and Fixed Deposits help grow your wealth systematically over time. Start zero-commission SIPs, invest in equities and IPOs, or lock in guaranteed returns with high-rated FDs.",
+      content_other:
+        "Explore additional curated financial products, credit-building solutions, and partner offers tailored to your profile.",
     };
 
     const insertSetting = db.prepare("INSERT INTO site_settings (key, value) VALUES (?, ?)");
@@ -282,6 +284,8 @@ function seedDatabase(db: DatabaseSync) {
         "Digital Bank Accounts (Saving & Current) let you manage daily transactions, earn high interest on idle balances, and access instant UPI, NEFT, and debit card services with minimal or zero balance requirements.",
       content_investment:
         "Investments like Mutual Funds, Demat Accounts, and Fixed Deposits help grow your wealth systematically over time. Start zero-commission SIPs, invest in equities and IPOs, or lock in guaranteed returns with high-rated FDs.",
+      content_other:
+        "Explore additional curated financial products, credit-building solutions, and partner offers tailored to your profile.",
     };
     const ins = db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)");
     for (const [k, v] of Object.entries(extraContent)) {
