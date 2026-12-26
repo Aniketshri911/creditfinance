@@ -149,6 +149,7 @@ export function AdminDashboardClient({
   const [utmMediumVal, setUtmMediumVal] = useState<string>("paid_social");
   const [utmCampaignVal, setUtmCampaignVal] = useState<string>("cibil_campaign");
   const [utmContentVal, setUtmContentVal] = useState<string>("");
+  const [utmSourceParamVal, setUtmSourceParamVal] = useState<string>("CF55_{source}");
 
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [productFilter, setProductFilter] = useState<string>("all");
@@ -900,15 +901,14 @@ export function AdminDashboardClient({
 
             {tab === "utm" && (() => {
               const origin = typeof window !== "undefined" ? window.location.origin : "https://creditfinance.in";
-              const prefix = (settings?.lead_id_prefix || "CF55").trim() || "CF55";
               const qp: string[] = [];
               if (utmSourceVal.trim()) qp.push(`utm_source=${encodeURIComponent(utmSourceVal.trim())}`);
               if (utmMediumVal.trim()) qp.push(`utm_medium=${encodeURIComponent(utmMediumVal.trim())}`);
               if (utmCampaignVal.trim()) qp.push(`utm_campaign=${encodeURIComponent(utmCampaignVal.trim())}`);
               if (utmContentVal.trim()) qp.push(`utm_content=${encodeURIComponent(utmContentVal.trim())}`);
-              qp.push(`source=${prefix}_{source}`);
+              if (utmSourceParamVal.trim()) qp.push(`source=${utmSourceParamVal.trim()}`);
 
-              const builtUrl = `${origin}${utmPage}?${qp.join("&")}`;
+              const builtUrl = `${origin}${utmPage}${qp.length ? `?${qp.join("&")}` : ""}`;
 
               return (
                 <div className="space-y-6 max-w-4xl">
@@ -964,7 +964,7 @@ export function AdminDashboardClient({
                           className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
                         />
                       </div>
-                      <div className="sm:col-span-2">
+                      <div>
                         <label className="font-bold text-slate-700 block mb-1">utm_content (Optional)</label>
                         <input
                           value={utmContentVal}
@@ -973,10 +973,15 @@ export function AdminDashboardClient({
                           className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
                         />
                       </div>
-                    </div>
-
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900">
-                      Fixed prefix <span className="font-mono font-bold">source={prefix}_{"{source}"}</span> is automatically attached. Tracking platforms can replace <span className="font-mono font-bold">{"{source}"}</span> with their own dynamic parameters (e.g. <span className="font-mono">{prefix}_01_545257_897_lahfeibfakkdbiei</span>).
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">source</label>
+                        <input
+                          value={utmSourceParamVal}
+                          onChange={(e) => setUtmSourceParamVal(e.target.value)}
+                          placeholder="CF55_{source}"
+                          className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                        />
+                      </div>
                     </div>
 
                     <div className="bg-slate-900 text-emerald-300 rounded-xl p-4 space-y-3">
