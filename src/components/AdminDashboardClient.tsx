@@ -730,10 +730,10 @@ export function AdminDashboardClient({
                         <th className="p-3.5">CIBIL</th>
                         <th className="p-3.5">Income</th>
                         <th className="p-3.5">Loan Amt</th>
-                        <th className="p-3.5">Source</th>
+                        <th className="p-3.5">UTM Source</th>
                         <th className="p-3.5">Medium</th>
                         <th className="p-3.5">Campaign</th>
-                        <th className="p-3.5">Aff / SubAff / TID</th>
+                        <th className="p-3.5">Source</th>
                         <th className="p-3.5">IP Address</th>
                         <th className="p-3.5">Status</th>
                         <th className="p-3.5">Notes</th>
@@ -874,9 +874,9 @@ export function AdminDashboardClient({
                         <th className="p-3.5">Income</th>
                         <th className="p-3.5">Score</th>
                         <th className="p-3.5">Band</th>
-                        <th className="p-3.5">Source</th>
+                        <th className="p-3.5">UTM Source</th>
                         <th className="p-3.5">Medium / Campaign</th>
-                        <th className="p-3.5">Aff / SubAff / TID</th>
+                        <th className="p-3.5">Source</th>
                         <th className="p-3.5">IP Address</th>
                         <th className="p-3.5">Date &amp; Time</th>
                       </tr>
