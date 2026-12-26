@@ -117,7 +117,6 @@ const PRODUCT_FIELD_CONFIG: Record<
 };
 
 export function AdminDashboardClient({
-  adminEmail,
   adminName,
 }: {
   adminEmail: string;
@@ -504,17 +503,11 @@ export function AdminDashboardClient({
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
       <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
         <div className="p-5 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/cf-logo.png"
-              alt="Credit Finance"
-              className="h-9 w-auto object-contain bg-white rounded-lg p-1"
-            />
-            <div>
-              <p className="font-extrabold text-white text-sm">Credit Finance CMS</p>
-              <p className="text-[11px] text-slate-400 truncate max-w-[160px]">{adminEmail}</p>
-            </div>
-          </div>
+          <img
+            src="/cf-logo.png"
+            alt="Credit Finance"
+            className="h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
+          />
         </div>
 
         <nav className="flex-1 p-3 space-y-1 text-sm">

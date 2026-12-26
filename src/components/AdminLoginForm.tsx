@@ -39,17 +39,11 @@ export function AdminLoginForm() {
     <div className="min-h-screen bg-[#0B1A33] flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/cf-logo.png"
-              alt="Credit Finance"
-              className="h-10 w-auto object-contain"
-            />
-            <div>
-              <h1 className="text-xl font-extrabold text-slate-900">Admin CMS Portal</h1>
-              <p className="text-xs text-slate-500">Credit Finance Control Center</p>
-            </div>
-          </div>
+          <img
+            src="/cf-logo.png"
+            alt="Credit Finance"
+            className="h-10 w-auto object-contain"
+          />
           <NavButton href="/" className="text-xs font-bold text-[#0B5FFF] hover:underline inline-flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Site
           </NavButton>
