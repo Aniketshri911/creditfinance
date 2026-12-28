@@ -23,6 +23,7 @@ import {
   Gauge,
   Link2,
   Copy,
+  Menu,
 } from "lucide-react";
 import type {
   CibilCheckRecord,
@@ -136,6 +137,7 @@ export function AdminDashboardClient({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
 
@@ -514,15 +516,23 @@ export function AdminDashboardClient({
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
       <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
-        <div className="p-5 border-b border-slate-800">
+        <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
           <img
             src="/cf-logo.png"
             alt="Credit Finance"
-            className="h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
+            className="h-9 sm:h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
           />
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(!mobileNavOpen)}
+            className="md:hidden p-2 rounded-lg border border-slate-700 text-slate-200"
+            aria-label="Toggle Admin Menu"
+          >
+            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1 text-sm">
+        <nav className={`${mobileNavOpen ? "block" : "hidden"} md:block flex-1 p-3 space-y-1 text-sm`}>
           {[
             { key: "overview", label: "Dashboard Overview", icon: LayoutDashboard },
             { key: "leads", label: "Product Leads", icon: Users },
@@ -535,7 +545,10 @@ export function AdminDashboardClient({
           ].map((item) => (
             <button
               key={item.key}
-              onClick={() => setTab(item.key as TabKey)}
+              onClick={() => {
+                setTab(item.key as TabKey);
+                setMobileNavOpen(false);
+              }}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition cursor-pointer ${
                 tab === item.key
                   ? "bg-[#0B5FFF] text-white"
@@ -548,7 +561,7 @@ export function AdminDashboardClient({
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-800 space-y-1">
+        <div className={`${mobileNavOpen ? "block" : "hidden"} md:block p-3 border-t border-slate-800 space-y-1`}>
           <Link
             href="/"
             target="_blank"

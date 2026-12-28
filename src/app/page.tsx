@@ -74,24 +74,24 @@ export default function HomePage() {
                 </NavButton>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-2 max-w-md">
-                <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Users className="w-3.5 h-3.5 text-[#0B5FFF]" /> Happy Users
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2 max-w-md">
+                <div className="bg-white/80 rounded-xl p-2 sm:p-2.5 border border-slate-100">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500">
+                    <Users className="w-3.5 h-3.5 text-[#0B5FFF] shrink-0" /> Happy Users
                   </div>
-                  <p className="text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_users_count}</p>
+                  <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_users_count}</p>
                 </div>
-                <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Building2 className="w-3.5 h-3.5 text-[#00A86B]" /> Partners
+                <div className="bg-white/80 rounded-xl p-2 sm:p-2.5 border border-slate-100">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500">
+                    <Building2 className="w-3.5 h-3.5 text-[#00A86B] shrink-0" /> Partners
                   </div>
-                  <p className="text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_partners_count}</p>
+                  <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_partners_count}</p>
                 </div>
-                <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100">
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> Rating
+                <div className="bg-white/80 rounded-xl p-2 sm:p-2.5 border border-slate-100">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" /> Rating
                   </div>
-                  <p className="text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_rating}</p>
+                  <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">{settings.trust_rating}</p>
                 </div>
               </div>
             </div>

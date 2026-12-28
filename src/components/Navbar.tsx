@@ -69,15 +69,16 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
 export function Navbar({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [mobileSection, setMobileSection] = useState<string | null>("Credit Cards");
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <NavButton href="/" className="flex items-center shrink-0">
           <img
             src="/cf-logo.png"
             alt={settings.brand_name || "Credit Finance"}
-            className="h-10 w-auto object-contain"
+            className="h-8 sm:h-10 w-auto object-contain"
           />
         </NavButton>
 
@@ -92,7 +93,7 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
               <NavButton
                 href={config.href}
                 onClick={() => setOpenMenu(openMenu === label ? null : label)}
-                className="hover:text-[#0B5FFF] transition flex items-center gap-1 py-5"
+                className="hover:text-[#0B5FFF] transition flex items-center gap-1 py-5 whitespace-nowrap"
               >
                 {label} <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </NavButton>
@@ -115,12 +116,12 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <NavButton
             href="/cibil-score"
-            className="inline-flex items-center gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-sm transition"
+            className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white text-[11px] sm:text-sm font-bold px-3 sm:px-4 py-2 sm:py-2.5 rounded-full shadow-sm transition whitespace-nowrap"
           >
-            <Gauge className="w-4 h-4" />
+            <Gauge className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>Free CIBIL Score</span>
             <span className="hidden sm:inline-block bg-emerald-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-extrabold">
               FREE
@@ -129,7 +130,7 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
+            className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
             aria-label="Toggle Menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -138,25 +139,46 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-slate-700 flex flex-col items-start">
-          <NavButton href="/cibil-score" onClick={() => setMobileOpen(false)} className="w-full py-2 text-[#0B5FFF]">
-            Check Free CIBIL Score
+        <div className="lg:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-2 max-h-[calc(100vh-3.5rem)] overflow-y-auto shadow-xl">
+          <NavButton
+            href="/cibil-score"
+            onClick={() => setMobileOpen(false)}
+            className="w-full flex items-center justify-center gap-2 bg-[#0B5FFF] text-white font-bold py-3 rounded-xl text-sm mb-3"
+          >
+            <Gauge className="w-4 h-4" /> Check Free CIBIL Score
           </NavButton>
-          <NavButton href="/credit-cards" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Credit Cards
-          </NavButton>
-          <NavButton href="/loans" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Loans (Personal, Business, Home, LAP, Education, Auto)
-          </NavButton>
-          <NavButton href="/insurance" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Insurance (Health, Life, Term, Motor, Travel, Home)
-          </NavButton>
-          <NavButton href="/saving-accounts" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Bank Account (Saving &amp; Current)
-          </NavButton>
-          <NavButton href="/investments" onClick={() => setMobileOpen(false)} className="w-full py-2">
-            Investment (Mutual Funds, Demat &amp; FD)
-          </NavButton>
+
+          {Object.entries(NAV_DROPDOWNS).map(([label, config]) => {
+            const isExpanded = mobileSection === label;
+            return (
+              <div key={label} className="border border-slate-100 rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileSection(isExpanded ? null : label)}
+                  className="w-full flex items-center justify-between px-4 py-3 text-sm font-bold text-slate-800 bg-slate-50/70"
+                >
+                  <span>{label}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {isExpanded && (
+                  <div className="bg-white divide-y divide-slate-100">
+                    {config.items.map((item) => (
+                      <NavButton
+                        key={item.label}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="w-full px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-[#F4F8FF] hover:text-[#0B5FFF] block"
+                      >
+                        {item.label}
+                      </NavButton>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </header>
