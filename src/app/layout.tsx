@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/queries";
 import { UtmTracker } from "@/components/UtmTracker";
 import { CookieConsent } from "@/components/CookieConsent";
 import { WelcomeCibilPopup } from "@/components/WelcomeCibilPopup";
+import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -43,6 +44,7 @@ export default function RootLayout({
         {children}
         <CookieConsent />
         <WelcomeCibilPopup />
+        <PushNotificationPrompt />
       </body>
     </html>
   );

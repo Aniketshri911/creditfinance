@@ -11,6 +11,7 @@ export async function GET() {
   const totalLeads = (db.prepare("SELECT COUNT(*) as c FROM leads").get() as { c: number }).c;
   const totalProducts = (db.prepare("SELECT COUNT(*) as c FROM products WHERE is_active = 1").get() as { c: number }).c;
   const totalServices = (db.prepare("SELECT COUNT(*) as c FROM services WHERE is_active = 1").get() as { c: number }).c;
+  const totalPushSubscribers = (db.prepare("SELECT COUNT(*) as c FROM push_subscribers WHERE permission = 'granted'").get() as { c: number }).c;
 
   const avgScoreRow = db.prepare("SELECT ROUND(AVG(score)) as avg_score FROM cibil_checks").get() as {
     avg_score: number | null;
@@ -65,6 +66,7 @@ export async function GET() {
       totalLeads,
       totalProducts,
       totalServices,
+      totalPushSubscribers,
       avgScore: avgScoreRow.avg_score || 0,
       leadsByType,
       utmPerformance,

@@ -193,6 +193,15 @@ function initSchema(db: DatabaseSync) {
       value INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS push_subscribers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subscriber_key TEXT UNIQUE NOT NULL,
+      permission TEXT NOT NULL DEFAULT 'granted',
+      user_agent TEXT DEFAULT '',
+      ip_address TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS admin_users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,

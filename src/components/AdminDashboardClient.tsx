@@ -146,6 +146,7 @@ export function AdminDashboardClient({
     totalLeads: 0,
     totalProducts: 0,
     totalServices: 0,
+    totalPushSubscribers: 0,
     avgScore: 0,
     utmPerformance: [] as {
       utm_source: string;
@@ -601,13 +602,14 @@ export function AdminDashboardClient({
               <div className="space-y-6">
                 <h1 className="text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
 
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
                   {[
                     { label: "Total CIBIL Checks", val: stats.totalCibil, color: "text-[#0B5FFF]" },
                     { label: "Avg CIBIL Score", val: stats.avgScore || "—", color: "text-[#00A86B]" },
                     { label: "Total Product Leads", val: stats.totalLeads, color: "text-purple-600" },
                     { label: "Active Products", val: stats.totalProducts, color: "text-slate-900" },
                     { label: "Homepage Services", val: stats.totalServices, color: "text-slate-900" },
+                    { label: "Push Subscribers", val: stats.totalPushSubscribers || 0, color: "text-emerald-600" },
                   ].map((k, idx) => (
                     <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5">
                       <p className="text-xs font-semibold text-slate-500">{k.label}</p>
