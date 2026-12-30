@@ -13,21 +13,32 @@ export interface AttributionData {
 }
 
 const STORAGE_KEY = "cf_attribution";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function writeCookie(name: string, value: string, maxAge = COOKIE_MAX_AGE) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
+}
 
 export function getAttribution(): AttributionData {
-  if (typeof window === "undefined") {
-    return {
-      utm_source: "Organic",
-      utm_medium: "",
-      utm_campaign: "",
-      utm_content: "",
-      aff_id: "",
-      sub_aff_id: "",
-      tid: "",
-    };
-  }
+  const fallback: AttributionData = {
+    utm_source: "Organic",
+    utm_medium: "",
+    utm_campaign: "",
+    utm_content: "",
+    aff_id: "",
+    sub_aff_id: "",
+    tid: "",
+  };
+  if (typeof window === "undefined") return fallback;
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = readCookie(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -41,15 +52,7 @@ export function getAttribution(): AttributionData {
       };
     }
   } catch {}
-  return {
-    utm_source: "Organic",
-    utm_medium: "",
-    utm_campaign: "",
-    utm_content: "",
-    aff_id: "",
-    sub_aff_id: "",
-    tid: "",
-  };
+  return fallback;
 }
 
 export function UtmTracker() {
@@ -90,22 +93,23 @@ export function UtmTracker() {
         tid: params.get("tid") || params.get("click_id") || params.get("clickid") || params.get("p1") || params.get("cid") || "",
       };
       try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        const serialized = JSON.stringify(data);
+        sessionStorage.setItem(STORAGE_KEY, serialized);
+        writeCookie(STORAGE_KEY, serialized);
       } catch {}
-    } else if (!sessionStorage.getItem(STORAGE_KEY)) {
+    } else if (!readCookie(STORAGE_KEY) && !sessionStorage.getItem(STORAGE_KEY)) {
       try {
-        sessionStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            utm_source: "Organic",
-            utm_medium: "",
-            utm_campaign: "",
-            utm_content: "",
-            aff_id: "",
-            sub_aff_id: "",
-            tid: "",
-          })
-        );
+        const serialized = JSON.stringify({
+          utm_source: "Organic",
+          utm_medium: "",
+          utm_campaign: "",
+          utm_content: "",
+          aff_id: "",
+          sub_aff_id: "",
+          tid: "",
+        });
+        sessionStorage.setItem(STORAGE_KEY, serialized);
+        writeCookie(STORAGE_KEY, serialized);
       } catch {}
     }
   }, []);

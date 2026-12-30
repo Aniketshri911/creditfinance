@@ -147,6 +147,12 @@ export function AdminDashboardClient({
     totalProducts: 0,
     totalServices: 0,
     avgScore: 0,
+    utmPerformance: [] as {
+      utm_source: string;
+      best_product_type: string;
+      best_count: number;
+      total_leads: number;
+    }[],
   });
   const [recentCibil, setRecentCibil] = useState<CibilCheckRecord[]>([]);
   const [recentLeads, setRecentLeads] = useState<LeadRecord[]>([]);
@@ -520,7 +526,7 @@ export function AdminDashboardClient({
           <img
             src="/cf-logo.png"
             alt="Credit Finance"
-            className="h-9 sm:h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
+            className="h-9 sm:h-10 w-auto object-contain"
           />
           <button
             type="button"
@@ -653,6 +659,46 @@ export function AdminDashboardClient({
                         </div>
                       ))}
                     </div>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h2 className="font-bold text-slate-900 text-sm">Best Performing Product by UTM Source</h2>
+                      <p className="text-xs text-slate-500">Shows which product category converts most leads per traffic channel</p>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs whitespace-nowrap">
+                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                        <tr>
+                          <th className="p-3">UTM Source / Channel</th>
+                          <th className="p-3">Best Performing Category</th>
+                          <th className="p-3">Top Category Leads</th>
+                          <th className="p-3">Total Channel Leads</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(stats.utmPerformance || []).map((row) => (
+                          <tr key={row.utm_source}>
+                            <td className="p-3 font-bold text-emerald-700">{row.utm_source}</td>
+                            <td className="p-3 font-bold uppercase text-[#0B5FFF]">
+                              {row.best_product_type.replace(/_/g, " ")}
+                            </td>
+                            <td className="p-3 font-semibold text-slate-800">{row.best_count}</td>
+                            <td className="p-3 font-extrabold text-slate-900">{row.total_leads}</td>
+                          </tr>
+                        ))}
+                        {(!stats.utmPerformance || stats.utmPerformance.length === 0) && (
+                          <tr>
+                            <td colSpan={4} className="p-4 text-center text-slate-400">
+                              No UTM performance data yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>

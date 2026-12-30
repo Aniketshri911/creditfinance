@@ -12,7 +12,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
               <img
                 src="/cf-logo.png"
                 alt={settings.brand_name || "Credit Finance"}
-                className="h-10 w-auto object-contain bg-white rounded-lg px-2 py-1"
+                className="h-10 w-auto object-contain"
               />
               <p className="text-xs text-emerald-400 font-medium">{settings.tagline}</p>
             </div>

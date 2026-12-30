@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/queries";
 import { UtmTracker } from "@/components/UtmTracker";
+import { CookieConsent } from "@/components/CookieConsent";
+import { WelcomeCibilPopup } from "@/components/WelcomeCibilPopup";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -39,6 +41,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         <UtmTracker />
         {children}
+        <CookieConsent />
+        <WelcomeCibilPopup />
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Gauge,
   Menu,
@@ -69,7 +69,14 @@ const NAV_DROPDOWNS: Record<string, { href: string; items: NavDropdownItem[] }> 
 export function Navbar({ settings }: { settings: SiteSettings }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [mobileSection, setMobileSection] = useState<string | null>("Credit Cards");
+  const [mobileSection, setMobileSection] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onScroll = () => setMobileOpen(false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [mobileOpen]);
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
