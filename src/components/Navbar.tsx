@@ -79,7 +79,8 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
   }, [mobileOpen]);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <>
+      <header className="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <NavButton href="/" className="flex items-center shrink-0">
           <img
@@ -189,5 +190,7 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
         </div>
       )}
     </header>
+    <div className="h-14 sm:h-16 shrink-0" />
+    </>
   );
 }
