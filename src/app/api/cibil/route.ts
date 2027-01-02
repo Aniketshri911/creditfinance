@@ -3,6 +3,98 @@ import { getDb, getNextCfId } from "@/lib/db";
 import { getMatchedOffersForScore } from "@/lib/queries";
 import { getClientIp } from "@/lib/auth";
 
+function getBandFromScore(score: number): string {
+  if (score >= 760) return "Excellent";
+  if (score >= 710) return "Good";
+  if (score >= 650) return "Fair";
+  return "Needs Improvement";
+}
+
+function readByPath(obj: unknown, dotPath: string): unknown {
+  if (!obj || typeof obj !== "object" || !dotPath) return undefined;
+  return dotPath.split(".").reduce<unknown>((acc, part) => {
+    if (acc && typeof acc === "object" && part in acc) {
+      return (acc as Record<string, unknown>)[part];
+    }
+    return undefined;
+  }, obj);
+}
+
+async function fetchLiveCibilScore(payload: {
+  full_name: string;
+  mobile: string;
+  email: string;
+  pan: string;
+  dob: string;
+  employment_type: string;
+  monthly_income: number;
+}) {
+  const db = getDb();
+  const rows = db.prepare("SELECT key, value FROM site_settings WHERE key LIKE 'cibil_api_%'").all() as {
+    key: string;
+    value: string;
+  }[];
+  const cfg: Record<string, string> = {};
+  for (const r of rows) cfg[r.key] = r.value;
+
+  if (cfg.cibil_api_enabled !== "1" || !cfg.cibil_api_url) {
+    return null;
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (cfg.cibil_api_key) {
+    const hName = cfg.cibil_api_auth_header || "Authorization";
+    headers[hName] = hName.toLowerCase() === "authorization" && !cfg.cibil_api_key.startsWith("Bearer ")
+      ? `Bearer ${cfg.cibil_api_key}`
+      : cfg.cibil_api_key;
+  }
+  if (cfg.cibil_api_secret) {
+    headers["x-api-secret"] = cfg.cibil_api_secret;
+  }
+
+  const res = await fetch(cfg.cibil_api_url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`CIBIL API returned HTTP ${res.status}`);
+  }
+  const data = await res.json();
+
+  const candidatePaths = [
+    cfg.cibil_api_score_path || "score",
+    "score",
+    "cibil_score",
+    "credit_score",
+    "data.score",
+    "data.cibil_score",
+    "result.score",
+  ];
+  let liveScore: number | null = null;
+  for (const p of candidatePaths) {
+    const val = Number(readByPath(data, p));
+    if (!Number.isNaN(val) && val >= 300 && val <= 900) {
+      liveScore = Math.round(val);
+      break;
+    }
+  }
+  if (liveScore === null) {
+    throw new Error("Could not parse valid 300-900 score from CIBIL API response.");
+  }
+
+  return {
+    score: liveScore,
+    score_band: getBandFromScore(liveScore),
+    utilization_pct: Number(readByPath(data, "utilization_pct") ?? readByPath(data, "data.utilization_pct") ?? 22),
+    payment_history_pct: Number(readByPath(data, "payment_history_pct") ?? readByPath(data, "data.payment_history_pct") ?? 98),
+    credit_age_years: Number(readByPath(data, "credit_age_years") ?? readByPath(data, "data.credit_age_years") ?? 4.2),
+    active_accounts: Number(readByPath(data, "active_accounts") ?? readByPath(data, "data.active_accounts") ?? 3),
+  };
+}
+
 function computeRealisticScore(pan: string, income: number, employment: string): {
   score: number;
   score_band: string;
@@ -71,7 +163,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const metrics = computeRealisticScore(pan, monthly_income, employment_type);
+    const liveMetrics = await fetchLiveCibilScore({
+      full_name,
+      mobile,
+      email,
+      pan,
+      dob,
+      employment_type,
+      monthly_income,
+    });
+    const metrics = liveMetrics || computeRealisticScore(pan, monthly_income, employment_type);
     const reference_id = getNextCfId({ aff_id, sub_aff_id, tid });
     const ip_address = getClientIp(req);
     const created_at = new Date().toISOString();

@@ -152,6 +152,13 @@ function parseFeatures(raw: string): string[] {
   }
 }
 
+const PRIVATE_SETTING_KEYS = new Set([
+  "delete_password_hash",
+  "vapid_private_key",
+  "cibil_api_key",
+  "cibil_api_secret",
+]);
+
 export function getSiteSettings(): SiteSettings {
   const db = getDb();
   const rows = db.prepare("SELECT key, value FROM site_settings").all() as {
@@ -160,7 +167,7 @@ export function getSiteSettings(): SiteSettings {
   }[];
   const map: Record<string, string> = {};
   for (const row of rows) {
-    if (row.key === "delete_password_hash") continue;
+    if (PRIVATE_SETTING_KEYS.has(row.key)) continue;
     map[row.key] = row.value;
   }
   return map as SiteSettings;

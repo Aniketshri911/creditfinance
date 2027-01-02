@@ -4,6 +4,17 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, X } from "lucide-react";
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export function PushNotificationPrompt() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
@@ -41,13 +52,29 @@ export function PushNotificationPrompt() {
           localStorage.setItem("cf_sub_key", key);
         }
 
+        const reg = await navigator.serviceWorker.ready;
+        let subscription: PushSubscription | null = null;
+        try {
+          const vapidRes = await fetch("/api/notifications/vapid");
+          const vapidData = await vapidRes.json();
+          if (vapidData.publicKey && "pushManager" in reg) {
+            subscription = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(vapidData.publicKey),
+            });
+          }
+        } catch {}
+
         await fetch("/api/notifications/subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ subscriber_key: key, permission }),
+          body: JSON.stringify({
+            subscriber_key: key,
+            permission,
+            subscription: subscription ? subscription.toJSON() : null,
+          }),
         });
 
-        const reg = await navigator.serviceWorker.ready;
         reg.showNotification("Credit Finance Alerts Enabled", {
           body: "You will now receive instant CIBIL score updates and pre-approved loan/card offers.",
           icon: "/cf-logo.png",

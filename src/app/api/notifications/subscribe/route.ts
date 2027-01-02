@@ -7,6 +7,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const subscriber_key = String(body.subscriber_key || "").trim();
     const permission = String(body.permission || "granted").trim();
+    const subscription_json = body.subscription ? JSON.stringify(body.subscription) : "";
     const user_agent = String(req.headers.get("user-agent") || "").slice(0, 250);
     const ip_address = getClientIp(req);
     const created_at = new Date().toISOString();
@@ -17,10 +18,12 @@ export async function POST(req: NextRequest) {
 
     const db = getDb();
     db.prepare(
-      `INSERT INTO push_subscribers (subscriber_key, permission, user_agent, ip_address, created_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(subscriber_key) DO UPDATE SET permission = excluded.permission`
-    ).run(subscriber_key, permission, user_agent, ip_address, created_at);
+      `INSERT INTO push_subscribers (subscriber_key, subscription_json, permission, user_agent, ip_address, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(subscriber_key) DO UPDATE SET
+         permission = excluded.permission,
+         subscription_json = CASE WHEN excluded.subscription_json != '' THEN excluded.subscription_json ELSE push_subscribers.subscription_json END`
+    ).run(subscriber_key, subscription_json, permission, user_agent, ip_address, created_at);
 
     return NextResponse.json({ ok: true });
   } catch (err) {

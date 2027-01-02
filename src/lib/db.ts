@@ -196,9 +196,20 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS push_subscribers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       subscriber_key TEXT UNIQUE NOT NULL,
+      subscription_json TEXT DEFAULT '',
       permission TEXT NOT NULL DEFAULT 'granted',
       user_agent TEXT DEFAULT '',
       ip_address TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS push_campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      url TEXT NOT NULL DEFAULT '/',
+      sent_count INTEGER NOT NULL DEFAULT 0,
+      failed_count INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
@@ -231,6 +242,10 @@ function initSchema(db: DatabaseSync) {
       const def = col === "utm_source" ? "'Organic'" : "''";
       db.exec(`ALTER TABLE cibil_checks ADD COLUMN ${col} TEXT DEFAULT ${def};`);
     }
+  }
+  const pushCols = db.prepare("PRAGMA table_info(push_subscribers)").all() as { name: string }[];
+  if (!pushCols.some((c) => c.name === "subscription_json")) {
+    db.exec("ALTER TABLE push_subscribers ADD COLUMN subscription_json TEXT DEFAULT '';");
   }
   db.prepare("INSERT OR IGNORE INTO counters (key, value) VALUES ('cf550_counter', -1)").run();
 }

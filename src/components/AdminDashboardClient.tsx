@@ -24,6 +24,10 @@ import {
   Link2,
   Copy,
   Menu,
+  Bell,
+  KeyRound,
+  Send,
+  Search,
 } from "lucide-react";
 import type {
   CibilCheckRecord,
@@ -36,7 +40,7 @@ import type {
   TestimonialItem,
 } from "@/lib/queries";
 
-type TabKey = "overview" | "leads" | "cibil" | "utm" | "products" | "services" | "settings" | "content";
+type TabKey = "overview" | "leads" | "cibil" | "utm" | "push" | "cibil_api" | "products" | "services" | "settings" | "content";
 
 const PRODUCT_CATEGORIES: Record<ProductItem["type"], string[]> = {
   credit_card: ["Cashback", "Lifetime Free", "UPI RuPay", "Utility & Bills", "FD Backed", "Travel", "Rewards"],
@@ -164,6 +168,26 @@ export function AdminDashboardClient({
   const [dateRange, setDateRange] = useState<string>("all");
   const [customFrom, setCustomFrom] = useState<string>("");
   const [customTo, setCustomTo] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const [pushTitle, setPushTitle] = useState<string>("");
+  const [pushBody, setPushBody] = useState<string>("");
+  const [pushUrl, setPushUrl] = useState<string>("/cibil-score");
+  const [pushSending, setPushSending] = useState<boolean>(false);
+  const [pushSubsCount, setPushSubsCount] = useState<number>(0);
+  const [pushCampaigns, setPushCampaigns] = useState<
+    { id: number; title: string; body: string; url: string; sent_count: number; failed_count: number; created_at: string }[]
+  >([]);
+
+  const [cibilConfig, setCibilConfig] = useState({
+    cibil_api_enabled: "0",
+    cibil_api_url: "",
+    cibil_api_key: "",
+    cibil_api_secret: "",
+    cibil_api_auth_header: "Authorization",
+    cibil_api_score_path: "score",
+  });
+  const [savingCibilConfig, setSavingCibilConfig] = useState(false);
 
   const [utmPage, setUtmPage] = useState<string>("/cibil-score");
   const [utmSourceVal, setUtmSourceVal] = useState<string>("meta");
@@ -202,13 +226,15 @@ export function AdminDashboardClient({
   const loadAll = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const [ovRes, ldRes, prRes, svRes, stRes, ctRes] = await Promise.all([
+      const [ovRes, ldRes, prRes, svRes, stRes, ctRes, psRes, ccRes] = await Promise.all([
         fetch("/api/admin/overview"),
         fetch("/api/admin/leads"),
         fetch("/api/admin/products"),
         fetch("/api/admin/services"),
         fetch("/api/admin/settings"),
         fetch("/api/admin/content"),
+        fetch("/api/admin/push"),
+        fetch("/api/admin/cibil-config"),
       ]);
 
       if (ovRes.ok) {
@@ -239,6 +265,15 @@ export function AdminDashboardClient({
         setPartners(d.partners);
         setTestimonials(d.testimonials);
         setFaqs(d.faqs);
+      }
+      if (psRes.ok) {
+        const d = await psRes.json();
+        setPushSubsCount(d.subscribersCount || 0);
+        setPushCampaigns(d.campaigns || []);
+      }
+      if (ccRes.ok) {
+        const d = await ccRes.json();
+        if (d.config) setCibilConfig(d.config);
       }
     } finally {
       setLoading(false);
@@ -345,18 +380,37 @@ export function AdminDashboardClient({
     return true;
   }
 
-  function matchesReportFilters(createdAt: string, utmSource?: string) {
-    return matchesSource(utmSource) && matchesDateRange(createdAt);
+  function matchesReportFilters(
+    createdAt: string,
+    utmSource?: string,
+    searchableFields?: (string | number | null | undefined)[]
+  ) {
+    if (!matchesSource(utmSource) || !matchesDateRange(createdAt)) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.trim().toLowerCase();
+    return (searchableFields || []).some((val) => String(val ?? "").toLowerCase().includes(q));
   }
 
   function exportLeadsCsv() {
     const headers = [
-      "Sr No.", "Name", "Mobile", "Email", "PAN", "City", "Product Type", "Product",
+      "Sr No.", "Passed ID", "Name", "Mobile", "Email", "PAN", "City", "Product Type", "Product",
       "CIBIL", "Income", "Loan Amount", "Source", "Medium", "Campaign", "Content",
       "Aff ID", "Sub Aff ID", "TID", "IP Address", "Status", "Date & Time",
     ];
-    const rows = leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l, idx) => [
-      idx + 1,
+    const rows = leads
+      .filter((l) =>
+        matchesReportFilters(l.created_at, l.utm_source, [
+          l.sub_id,
+          l.reference_id,
+          l.full_name,
+          l.mobile,
+          l.pan,
+          l.product_name,
+        ])
+      )
+      .map((l, idx) => [
+        idx + 1,
+        l.sub_id || l.reference_id,
       l.full_name,
       l.mobile,
       l.email,
@@ -389,12 +443,23 @@ export function AdminDashboardClient({
 
   function exportCibilCsv() {
     const headers = [
-      "Sr No.", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income",
+      "Sr No.", "Passed ID", "Name", "Mobile", "Email", "PAN", "DOB", "Employment", "Monthly Income",
       "Score", "Band", "Utilization %", "Payment History %", "Credit Age (Yrs)", "Active Accounts",
       "Source", "Medium", "Campaign", "Content", "Aff ID", "Sub Aff ID", "TID", "IP Address", "Date & Time",
     ];
-    const rows = cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c, idx) => [
-      idx + 1,
+    const rows = cibilChecks
+      .filter((c) =>
+        matchesReportFilters(c.created_at, c.utm_source, [
+          c.reference_id,
+          c.full_name,
+          c.mobile,
+          c.pan,
+          c.sub_aff_id,
+        ])
+      )
+      .map((c, idx) => [
+        idx + 1,
+        c.reference_id,
       c.full_name,
       c.mobile,
       c.email,
@@ -520,6 +585,53 @@ export function AdminDashboardClient({
     setDeletePwdMsg("Delete password updated successfully.");
   }
 
+  async function sendPushNotification(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pushTitle.trim() || !pushBody.trim()) return;
+    setPushSending(true);
+    try {
+      const res = await fetch("/api/admin/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: pushTitle.trim(),
+          body: pushBody.trim(),
+          url: pushUrl.trim() || "/",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error || "Failed to send push notification");
+        return;
+      }
+      notify(`Push sent to ${data.sentCount ?? 0} subscriber(s)!`);
+      setPushTitle("");
+      setPushBody("");
+      loadAll();
+    } finally {
+      setPushSending(false);
+    }
+  }
+
+  async function saveCibilConfig(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCibilConfig(true);
+    try {
+      const res = await fetch("/api/admin/cibil-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cibilConfig),
+      });
+      if (res.ok) {
+        notify("Live CIBIL API configuration saved!");
+      } else {
+        notify("Failed to save CIBIL API configuration");
+      }
+    } finally {
+      setSavingCibilConfig(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
       <aside className="w-full md:w-64 bg-[#0B1A33] text-slate-300 flex flex-col shrink-0">
@@ -545,6 +657,8 @@ export function AdminDashboardClient({
             { key: "leads", label: "Product Leads", icon: Users },
             { key: "cibil", label: "CIBIL Leads", icon: Gauge },
             { key: "utm", label: "UTM Link Builder", icon: Link2 },
+            { key: "push", label: "Push Notifications", icon: Bell },
+            { key: "cibil_api", label: "CIBIL API", icon: KeyRound },
             { key: "products", label: "Cards, Loans & Insurance", icon: CreditCard },
             { key: "services", label: "Homepage Services", icon: Layers },
             { key: "settings", label: "Site & Hero CMS", icon: Settings },
@@ -743,6 +857,16 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search Passed ID, Name, Mobile, PAN..."
+                        className="bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 w-64 font-medium text-slate-700"
+                      />
+                    </div>
                     <select
                       value={dateRange}
                       onChange={(e) => setDateRange(e.target.value)}
@@ -781,6 +905,7 @@ export function AdminDashboardClient({
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
                         <th className="p-3.5">Sr No.</th>
+                        <th className="p-3.5">Passed ID</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -803,9 +928,21 @@ export function AdminDashboardClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {leads.filter((l) => matchesReportFilters(l.created_at, l.utm_source)).map((l, idx) => (
+                      {leads
+                        .filter((l) =>
+                          matchesReportFilters(l.created_at, l.utm_source, [
+                            l.sub_id,
+                            l.reference_id,
+                            l.full_name,
+                            l.mobile,
+                            l.pan,
+                            l.product_name,
+                          ])
+                        )
+                        .map((l, idx) => (
                         <tr key={l.id}>
                           <td className="p-3.5 font-mono font-bold text-slate-700">{idx + 1}</td>
+                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{l.sub_id || l.reference_id || "—"}</td>
                           <td className="p-3.5 font-bold text-slate-900">{l.full_name}</td>
                           <td className="p-3.5">{l.mobile}</td>
                           <td className="p-3.5 text-slate-600">{l.email || "—"}</td>
@@ -888,6 +1025,16 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search Passed ID, Name, Mobile, PAN..."
+                        className="bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 w-64 font-medium text-slate-700"
+                      />
+                    </div>
                     <select
                       value={dateRange}
                       onChange={(e) => setDateRange(e.target.value)}
@@ -926,6 +1073,7 @@ export function AdminDashboardClient({
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
                       <tr>
                         <th className="p-3.5">Sr No.</th>
+                        <th className="p-3.5">Passed ID</th>
                         <th className="p-3.5">Name</th>
                         <th className="p-3.5">Mobile</th>
                         <th className="p-3.5">Email</th>
@@ -943,9 +1091,20 @@ export function AdminDashboardClient({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {cibilChecks.filter((c) => matchesReportFilters(c.created_at, c.utm_source)).map((c, idx) => (
+                      {cibilChecks
+                        .filter((c) =>
+                          matchesReportFilters(c.created_at, c.utm_source, [
+                            c.reference_id,
+                            c.full_name,
+                            c.mobile,
+                            c.pan,
+                            c.sub_aff_id,
+                          ])
+                        )
+                        .map((c, idx) => (
                         <tr key={c.id}>
                           <td className="p-3.5 font-mono font-bold text-slate-700">{idx + 1}</td>
+                          <td className="p-3.5 font-mono font-bold text-[#0B5FFF]">{c.reference_id || "—"}</td>
                           <td className="p-3.5 font-bold text-slate-900">{c.full_name}</td>
                           <td className="p-3.5">{c.mobile}</td>
                           <td className="p-3.5 text-slate-600">{c.email || "—"}</td>
@@ -1079,6 +1238,199 @@ export function AdminDashboardClient({
                 </div>
               );
             })()}
+
+            {tab === "push" && (
+              <div className="space-y-6 max-w-4xl">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-slate-900">Push Notifications</h1>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Send instant browser push notifications to subscribed users.
+                    </p>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 text-xs">
+                    <span className="text-slate-500 font-semibold">Active Subscribers: </span>
+                    <span className="text-base font-extrabold text-[#0B5FFF]">{pushSubsCount}</span>
+                  </div>
+                </div>
+
+                <form onSubmit={sendPushNotification} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-xs">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Notification Title *</label>
+                      <input
+                        required
+                        value={pushTitle}
+                        onChange={(e) => setPushTitle(e.target.value)}
+                        placeholder="e.g. Pre-Approved HDFC Card Offer!"
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Target URL (on click)</label>
+                      <input
+                        value={pushUrl}
+                        onChange={(e) => setPushUrl(e.target.value)}
+                        placeholder="/credit-cards or https://..."
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Notification Message *</label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={pushBody}
+                      onChange={(e) => setPushBody(e.target.value)}
+                      placeholder="Write a concise alert for your subscribers..."
+                      className="w-full border border-slate-200 rounded-xl p-2.5 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={pushSending}
+                    className="inline-flex items-center gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer disabled:opacity-60"
+                  >
+                    <Send className="w-4 h-4" />
+                    {pushSending ? "Sending..." : "Send Push Notification"}
+                  </button>
+                </form>
+
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                  <div className="px-4 py-3 border-b border-slate-200 font-bold text-sm text-slate-800">
+                    Sent Notification History ({pushCampaigns.length})
+                  </div>
+                  <table className="w-full text-left text-xs whitespace-nowrap">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <tr>
+                        <th className="p-3.5">Sr No.</th>
+                        <th className="p-3.5">Title</th>
+                        <th className="p-3.5">Message</th>
+                        <th className="p-3.5">Target URL</th>
+                        <th className="p-3.5">Delivered</th>
+                        <th className="p-3.5">Failed</th>
+                        <th className="p-3.5">Sent At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {pushCampaigns.map((c, idx) => (
+                        <tr key={c.id}>
+                          <td className="p-3.5 font-mono font-bold text-slate-700">{idx + 1}</td>
+                          <td className="p-3.5 font-bold text-slate-900">{c.title}</td>
+                          <td className="p-3.5 text-slate-600 max-w-xs truncate">{c.body}</td>
+                          <td className="p-3.5 font-mono text-slate-500">{c.url || "/"}</td>
+                          <td className="p-3.5 font-bold text-[#00A86B]">{c.sent_count}</td>
+                          <td className="p-3.5 font-bold text-rose-500">{c.failed_count}</td>
+                          <td className="p-3.5 text-slate-400">{new Date(c.created_at).toLocaleString("en-IN")}</td>
+                        </tr>
+                      ))}
+                      {pushCampaigns.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="p-6 text-center text-slate-400">
+                            No push notifications sent yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {tab === "cibil_api" && (
+              <div className="space-y-6 max-w-3xl">
+                <div>
+                  <h1 className="text-2xl font-extrabold text-slate-900">Live CIBIL API Integration</h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Configure your bureau / CIBIL API endpoint. When enabled, CIBIL checks fetch live scores server-side while keeping credentials private.
+                  </p>
+                </div>
+
+                <form onSubmit={saveCibilConfig} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 text-xs">
+                  <label className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cibilConfig.cibil_api_enabled === "1"}
+                      onChange={(e) =>
+                        setCibilConfig({ ...cibilConfig, cibil_api_enabled: e.target.checked ? "1" : "0" })
+                      }
+                      className="w-4 h-4 accent-[#0B5FFF]"
+                    />
+                    <div>
+                      <span className="font-bold text-sm text-slate-900 block">Enable Live CIBIL API</span>
+                      <span className="text-slate-500">
+                        When unchecked, the built-in soft estimate generator is used.
+                      </span>
+                    </div>
+                  </label>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">API Endpoint URL (POST JSON)</label>
+                    <input
+                      type="url"
+                      value={cibilConfig.cibil_api_url}
+                      onChange={(e) => setCibilConfig({ ...cibilConfig, cibil_api_url: e.target.value })}
+                      placeholder="https://api.example.com/v1/cibil/score"
+                      className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                    />
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Auth Header Name</label>
+                      <input
+                        value={cibilConfig.cibil_api_auth_header}
+                        onChange={(e) => setCibilConfig({ ...cibilConfig, cibil_api_auth_header: e.target.value })}
+                        placeholder="Authorization or x-api-key"
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Response Score JSON Path</label>
+                      <input
+                        value={cibilConfig.cibil_api_score_path}
+                        onChange={(e) => setCibilConfig({ ...cibilConfig, cibil_api_score_path: e.target.value })}
+                        placeholder="score or data.credit_score"
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">API Key / Bearer Token</label>
+                      <input
+                        type="password"
+                        value={cibilConfig.cibil_api_key}
+                        onChange={(e) => setCibilConfig({ ...cibilConfig, cibil_api_key: e.target.value })}
+                        placeholder="Stored encrypted on server only"
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">API Secret (Optional)</label>
+                      <input
+                        type="password"
+                        value={cibilConfig.cibil_api_secret}
+                        onChange={(e) => setCibilConfig({ ...cibilConfig, cibil_api_secret: e.target.value })}
+                        placeholder="Optional client secret"
+                        className="w-full border border-slate-200 rounded-xl p-2.5 text-sm font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingCibilConfig}
+                    className="inline-flex items-center gap-2 bg-[#0B5FFF] hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer disabled:opacity-60"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    {savingCibilConfig ? "Saving..." : "Save CIBIL API Settings"}
+                  </button>
+                </form>
+              </div>
+            )}
 
             {tab === "products" && (
               <div className="space-y-6">
